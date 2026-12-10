@@ -1,4 +1,5 @@
 // Motor do Vigia Global: serve a janela e busca as notícias por país e assunto (só no seu PC: http://localhost:8788)
+require('./motor/env');                       // .env: chaves das IAs grátis do robô analista (antes de tudo)
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -11,6 +12,7 @@ const plantao = require('./motor/plantao');
 const resumo = require('./motor/resumo');
 const tv = require('./motor/tv');
 const historias = require('./motor/historias');
+const analista = require('./motor/analista');
 
 const PORT = +process.env.VIGIA_PORTA || 8788, ROOT = __dirname;      // (VIGIA_PORTA: só para testar sem esbarrar no motor ligado)
 const TYPES = {
@@ -63,6 +65,21 @@ http.createServer(async (req, res) => {
     if (rel === '/api/analista/historias') {
       const p = String(url.searchParams.get('p') || '').toUpperCase();
       return json(res, 200, /^[A-Z]{2}$/.test(p) ? { historias: await historias.doPais(p, 30) } : await historias.obter());
+    }
+    // ÓRBITA: estado, próximo comentário do ambiente, comentário do país (?p=RU; { pendente } enquanto prepara), panorama e histórico
+    if (rel === '/api/analista/estado') return json(res, 200, analista.estado());
+    if (rel === '/api/analista/proximo') return json(res, 200, await analista.proximo());
+    if (rel === '/api/analista/historico') return json(res, 200, analista.historico());
+    if (rel === '/api/analista/pais') {
+      const p = String(url.searchParams.get('p') || '').toUpperCase();
+      return /^[A-Z]{2}$/.test(p) ? json(res, 200, analista.pais(p)) : json(res, 400, { erro: 'País desconhecido' });
+    }
+    if (rel === '/api/analista/panorama') {
+      if (req.method === 'POST') {
+        if (!ORIGENS.has(req.headers.origin)) return json(res, 403, { erro: 'Pedido não permitido' });
+        analista.gerarPanorama().catch(() => { });
+      }
+      return json(res, 200, analista.panorama());
     }
     if (rel === '/api/quadros') return json(res, 200, quadros());
     // Plantão: faixa "ao vivo", plantões e estado das fontes rápidas. ?p=BR = o que chegou desse país
@@ -136,6 +153,6 @@ http.createServer(async (req, res) => {
   });
 }).listen(PORT, '127.0.0.1', () => {
   console.log(`Vigia Global rodando em http://localhost:${PORT}`);
-  calor.iniciar(); sentinela.iniciar(); plantao.iniciar(); resumo.iniciar();
+  calor.iniciar(); sentinela.iniciar(); plantao.iniciar(); resumo.iniciar(); analista.iniciar();
   ajudante().then(exe => console.log(exe ? 'Brave: ajudante pronto' : 'Brave: sem ajudante (a janela do Brave pode abrir atrás)'));
 });

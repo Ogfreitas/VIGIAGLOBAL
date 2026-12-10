@@ -86,6 +86,10 @@ flowchart LR
 | `motor/avisos.js` | Toast do Windows e Telegram (`sendMessage`). O toast sai num PowerShell que recebe o script em texto aberto pela entrada (`-Command -`), **nunca** com `-EncodedCommand` ou `-WindowStyle Hidden`, porque antivírus desconfia. O AUMID `VigiaGlobal` é gravado no registro só uma vez por pasta (marca em `dados/avisos-registrado.txt`). O clique no toast abre o link. |
 | `motor/brave.js` + `trazer-brave.cs` | Abre o link no Brave e traz a janela dele para a frente. O `.exe` é compilado sozinho no 1º uso pelo `csc.exe` do .NET Framework do Windows (não vai para o git nem para a pasta portátil; sem o `.cs`, o motor não compila nada). |
 | `motor/tv.js` | **TV ao vivo:** `LISTA` com 35 países e 68 canais (id `UC…` fixo). `aoVivo(id)` lê `youtube.com/channel/<id>/live` e devolve `videoId`, título, quantos assistem e se toca fora do YouTube. Cache de 10 min (2 min se estava fora do ar). |
+| `motor/historias.js` · `motor/atores.json` | **Robô analista, sem IA:** junta as manchetes do plantão, do resumo e do termômetro em histórias (id estável, países, organizações, fontes, tendência e tom obrigatório: sério em tragédia). |
+| `motor/ia.js` · `motor/env.js` | IA **grátis** e trocável: `claude-cli` (Claude Code do PC, prompt enxuto com esquema JSON), `gemini` e `groq` (cotas grátis, chave no `.env`, fora do git). Corrente de reservas, cota por dia, cache, um pedido por vez. Nunca usa nada pago. |
+| `motor/analista.js` | **ÓRBITA:** comentários do ambiente em lote, do país no clique, panorama de 8 em 8 h, memória de 7 dias (`dados/analista/`). A conferência sem IA recusa fonte, número, citação ou nome fora das manchetes e leitura sem marca de hipótese. O motor decide o tom e monta a fala. |
+| `orbita.js` | O ÓRBITA na janela: cartão com voz (Web Speech, voz Natural do Edge) e legenda FATO/LEITURA, bloco no painel do país, painel na tecla `I` e `S` para calar. Plano e medições em `docs/ROBO_ANALISTA.md`. |
 | `estados/XX.json` | Contornos dos estados de 175 países (Natural Earth, domínio público, 3,9 MB). |
 | `ferramentas/gerar-pacote.js` · `ferramentas/lancador.cs` | Montam a **pasta portátil** `dist/VigiaGlobal/` e o `dist/VigiaGlobal.zip` (~39 MB, fora do git) para levar o Vigia a outro PC com Windows. A pasta tem o `Vigia Global.exe` (um lançador que só roda `app\node.exe app\abrir.js`), um `LEIA-ME.txt` e a `app/`, com o Node assinado dentro. Não instala nada. Era um .exe que se instalava sozinho, mas o Kaspersky acusou como vírus (falso positivo; ver `CLAUDE.md`, 17/11/2026). |
 | `cidades.js` · `ferramentas/gerar-cidades.js` | As 1.251 cidades que brilham no globo (Natural Earth populated places, domínio público, 23 KB) e o script que gera o arquivo. |
@@ -135,6 +139,9 @@ Todas ficam em `http://127.0.0.1:8788`. Os `POST` só aceitam `Origin` do própr
 | `POST /api/abrir` `{link}` | Abre no Brave. Só aceita links que passam por `linkSeguro` (manchetes conhecidas e `youtube.com/watch?v=<id>`) |
 | `GET /api/tv` · `GET /api/tv/aovivo?c=<UC…>[&denovo=1]` | Lista de emissoras · o vídeo ao vivo de um canal (só canais da lista) |
 | `GET /api/quadros` | `{BR: [lon, lat, raio], ...}`: o enquadramento de cada país, para a câmera do mergulho |
+| `GET /api/analista/historias[?p=XX]` | As histórias do robô (sem IA) |
+| `GET /api/analista/estado` · `/proximo` · `/pais?p=XX` · `/historico` | ÓRBITA: provedores e fila · o próximo comentário do ambiente · o comentário do país (`{pendente}` enquanto prepara) · o que ele já falou |
+| `GET`/`POST /api/analista/panorama` | O último panorama · `POST` faz um novo (só da janela do Vigia) |
 | `/`, `/tv`, `/estados/XX.json`, ícones | Arquivos públicos. Qualquer outro caminho devolve 404 |
 
 ## 6. A janela (`vigia-global.html`)

@@ -86,7 +86,7 @@ const HIPOTESE = /\b(parece|provavel\w*|minha leitura|pode ser|podem|pode (?:est
 const ABERTURAS_SERIAS = ['Notícia séria agora.', 'Um assunto pesado.', 'Atenção para isto.', 'Agora, um tema grave.', 'Com todo o respeito, vamos a isto.'];
 const norm = s => semAcento(String(s || '')).toLowerCase();
 const numeros = s => (String(s).match(/\d+(?:[.,]\d+)*/g) || []).map(n => n.replace(/[.,]/g, ''));
-const COMUNS = new Set(norm('Presidente Governo Senado Congresso Câmara Supremo Tribunal Europa Oriente Médio Ocidente Norte Sul Leste Oeste Ásia África América Latina Pacífico Atlântico Golfo Mar Hoje Ontem Amanhã Segundo Enquanto Mesmo Também Primeiro Ministro Rei Papa Exército Marinha Polícia Justiça Estado Estados Unidos Reino Unido União Nações Banco Central').split(' '));
+const COMUNS = new Set(norm('Presidente Governo Senado Congresso Câmara Supremo Tribunal Europa Oriente Médio Ocidente Norte Sul Leste Oeste Ásia África América Latina Pacífico Atlântico Golfo Mar Hoje Ontem Amanhã Segundo Enquanto Mesmo Também Primeiro Ministro Rei Papa Exército Marinha Polícia Justiça Estado Estados Unidos Reino Unido União Europeia Europeu Europeus Nações Banco Central Otan Kiev Kyiv Moscou Pequim Washington Bruxelas Londres Paris Berlim Brasília Jerusalém Teerã Gaza Cisjordânia Crimeia Donbass Kremlin Casa Branca').split(' '));
 
 // confere um comentário (ou um fio do panorama); devolve a lista de problemas (vazia = aprovado) e já corrige o que dá
 function conferir(c, ctx, { pais } = {}) {

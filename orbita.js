@@ -284,5 +284,5 @@
   })();
 
   const ultimoInputTeste = () => { ultimoInput = -999; };          // (só para o teste: finge que ninguém mexe há tempo)
-  window.Orbita = { pais, saiuPais, reanexar, quadro, calar, alternarPainel, fecharPainel, alternarVoz, get falando() { return falando; }, _testar: () => { proxima = 0; ultimoInputTeste(); return checar(); }, get painelAberto() { return painelAberto; } };
+  window.Orbita = { pais, saiuPais, reanexar, quadro, calar, alternarPainel, fecharPainel, alternarVoz, get falando() { return falando; }, _tocar: c => { tocar(c); return 1; }, _testar: () => { proxima = 0; ultimoInputTeste(); return checar(); }, get painelAberto() { return painelAberto; } };
 })();

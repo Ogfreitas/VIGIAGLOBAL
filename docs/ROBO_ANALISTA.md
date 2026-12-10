@@ -1,6 +1,6 @@
 # Robô analista do Vigia: plano (03/12/2026)
 
-> **Estado:** plano aguardando a aprovação do dono. Nada foi construído ainda.
+> **Estado (10/12/2026):** **construído**, nas fases 0 a 4, com o plano grátis (seção 4). Resultados, medições e exemplos reais estão na seção 11, no fim.
 > Leia junto com o `CLAUDE.md` e o `melhorias-portal.md`, que continuam valendo (desempenho, cores com significado, andares da tela).
 
 ## 1. O que é
@@ -367,3 +367,78 @@ O SDK oficial `@anthropic-ai/sdk` só entra se um dia você ligar a API paga do 
 - Cotas grátis do Groq: [fireplexity.org](https://fireplexity.org/groq-free-tier/) e [klymentiev.com](https://klymentiev.com/blog/groq-pricing), este com o possível corte em 14/12.
 - Panorama de APIs grátis: [openrouter.ai](https://openrouter.ai/blog/tutorials/free-llm-apis-compared/).
 - As cotas grátis mudam sem aviso: confira na página de cada uma ao criar a chave.
+
+## 11. Resultados (10/12/2026)
+
+**O que foi feito, por fase (um commit em cada):**
+- **Fase 0:** commit das mudanças de 17/11 (`bcdb915`), `.env` no `.gitignore`, backups em `versoes/*-2026-12-10-antes-do-robo.*` e a medição de base.
+- **Fase 1:** histórias (`77af746`). Na hora do teste: 372 manchetes viraram 277 histórias, 43 delas com 2 ou mais fontes.
+- **Fase 2:** cérebro (`212910f`).
+- **Fase 3:** tela, voz e legenda (`8cccad9`).
+- **Fase 4:** panorama automático, continuidade, ajustes da conferência e esta documentação.
+
+**IA usada:**
+- Tudo saiu pelo `claude-cli`, que custa **R$ 0**: o Claude Code do PC, na assinatura do dono.
+  - O Haiku faz os comentários e o Sonnet faz o panorama.
+  - O dia de testes usou 18 pedidos.
+  - Pedido enxuto: ~1 mil tokens de base, 3 a 5 s.
+- O Gemini e o Groq estão prontos no código, mas **não foram testados**: falta o dono criar as chaves grátis.
+
+**Exemplos reais gerados:**
+
+*Ambiente, tom sério:*
+> Notícia séria agora.
+> **FATO:** O presidente da Colômbia foi alvo de um atentado com drone, segundo as manchetes. O ataque deixou 2 mortos.
+> **LEITURA:** Minha leitura é que o telefonema pode ser um sinal de apoio diplomático, mas isso ainda é hipótese.
+>
+> *Baseado em R7, Terra, UOL, O Liberal, Jovem Pan e DW Brasil.*
+
+*Ambiente, tom leve:*
+> Olha só essa reviravolta.
+> **FATO:** A Coreia do Sul aprovou o primeiro impeachment de um chefe do Supremo da história do país.
+> **LEITURA:** Minha leitura é que um impeachment inédito assim chama atenção fora do país, porque mexe com o topo da Justiça.
+>
+> *Baseado em VEJA, CNN Brasil e Folha.*
+
+*País (clique no Japão):*
+> Ôpa, Japão hoje.
+> **FATO:** A economia do Japão contraiu mais do que a estimativa inicial no terceiro trimestre… O Japão exige a libertação de um jornalista detido pela Rússia…
+> **LEITURA:** Minha leitura é que a queda da economia com exportações fracas pode indicar que a demanda vinda de fora está mais fraca do que se esperava.
+
+*País (clique na Rússia, com continuidade):*
+> Rússia hoje, assunto sério.
+> **LEITURA:** … **MEMÓRIA:** Mais cedo eu falei das bases e da Crimeia; agora o quadro ganhou mais peças…
+
+*Panorama:* 4 fios:
+- Rússia, Ucrânia e a Otan;
+- Israel, Gaza e a pressão de fora;
+- Colômbia e o atentado com drone;
+- Ajuste fiscal no Brasil.
+
+Cada fio traz "quem empurra" e "pode vir", sempre como hipótese.
+
+**A conferência recusou** 2 respostas no dia. As duas vinham de nomes que a lista ainda não conhecia: "Europeia" (de União Europeia) e "Kiev". As capitais e a UE entraram na lista `COMUNS`.
+
+**Desempenho:** A/B intercalado com a versão de antes num 2º motor. Um jogo (Unity) usava a placa, e os watts não serviram.
+
+| Situação | CPU antes | CPU agora |
+|---|---|---|
+| Robô quieto | 5,9% | 5,4% (igual) |
+| Falando sem parar | 5,6% | 6,2% (+0,6 ponto) |
+| Modo leve, falando | — | +0,9 ponto |
+
+A placa 3D ficou igual, e a meta (no máximo +1 ponto falando) foi cumprida.
+
+**Limites e próximos passos:**
+- **A conferência:**
+  - não pega números por extenso;
+  - deixa passar o nome de alguém que está noutra manchete da mesma lista;
+  - não julga se a leitura é boa: só exige a marca de hipótese.
+- **O tom** vem de palavras, e uma tragédia escrita sem nenhuma delas sai leve.
+- **Desastres:** os feeds de desastre (USGS e GDACS, item 3.2 do portal) ainda não existem. Quando existirem, entram como histórias de tom sério.
+- **Gemini e Groq:** testar quando o dono criar as chaves. O clique no país fica mais rápido (~1–2 s em vez de 3–10 s).
+- **Fase 5 (opcional):**
+  - robô na versão web;
+  - voz Piper sem internet;
+  - narrar o plantão;
+  - arcos com direção pelas `ligacoes`.

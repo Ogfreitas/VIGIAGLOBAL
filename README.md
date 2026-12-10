@@ -31,6 +31,7 @@ Você gira o globo, clica num país e vê as notícias dele. Ele também mostra 
 | **TV ao vivo** | Janela verde à parte com as emissoras de notícia ao vivo de cada país. | `N` |
 | **Modo leve** | Menos quadros por segundo e sem chuva Matrix, para gastar menos. | `L` |
 | **Cor da interface** | Troca o verde da interface inteira, inclusive a janela da TV, por outra cor (ciano, azul, roxo, rosa, branco ou qualquer cor da barra). O vermelho do plantão e o âmbar dos vigiados não mudam. | `K` |
+| **ÓRBITA, o robô analista** | O satélite do globo que **fala**. Comenta sozinho o que está acontecendo no mundo, fala de qualquer país que você clicar e faz o panorama "para onde o mundo vai". Sempre separa **FATO** (o que as manchetes dizem) de **LEITURA** (a interpretação dele) e mostra em que manchetes se baseou. Usa IA grátis (o Claude Code do PC; Gemini e Groq opcionais, com chave no `.env`) e a voz Natural do Edge. É análise gerada por IA: pode errar. | `I` (painel), `S` (calar) |
 | **Ajuda** | Mostra todas as teclas. | `?` |
 
 Na janela da TV: `↑ ↓` muda de país, `← →` muda de emissora, `M` liga e desliga o som e `/` busca.
@@ -42,6 +43,7 @@ Na janela da TV: `↑ ↓` muda de país, `← →` muda de emissora, `M` liga e
 - **Microsoft Edge**, que já vem no Windows, para abrir a janela do app.
 - *(Opcional)* **Brave**, para abrir as notícias. Sem ele, as notícias abrem no próprio Edge.
 - *(Opcional)* **Um bot do Telegram**, para receber os avisos no celular.
+- *(Opcional, para o ÓRBITA)* **[Claude Code](https://claude.com/claude-code)** logado no PC, e/ou chaves grátis do Gemini (Google AI Studio) e do Groq num arquivo `.env` na pasta do Vigia (`GEMINI_API_KEY=...`, `GROQ_API_KEY=...`). Sem nenhuma IA, o resto do Vigia funciona igual, e o robô fica parado.
 
 Não há nada para instalar com `npm`: o projeto não tem dependências.
 

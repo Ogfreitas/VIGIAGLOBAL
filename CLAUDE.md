@@ -288,6 +288,67 @@ A 1ª versão era `dist/VigiaGlobal.exe`, um arquivo só. Ele levava um `app.zip
   - No celular, a página abre, mas o layout é de computador: o título encosta no relógio e o globo fica pequeno.
   - A Netlify põe um botão "Powered by Netlify" no canto.
 
+### ÓRBITA, o robô analista (10/12/2026, pedido do dono; plano e resultados em `docs/ROBO_ANALISTA.md`)
+
+Um personagem de IA (o satélite de pixel art do globo) que lê as notícias do Vigia, liga os pontos entre os países e **fala** em português, com legenda. O dono pediu **IA grátis**.
+
+**Modos:**
+- **Ambiente:** comenta sozinho a cada 5 min (3/5/10/15 no painel) e nunca repete. Só fala com a janela à vista, sem ninguém mexendo há 45 s e sem painel aberto. Para quando o dono mexe e no plantão.
+- **País:** no clique, uma frase sem IA na hora ("Japão na tela… deixa eu ler as manchetes") e, em 3 a 10 s, a análise. Ela aparece no alto do painel do país e é falada.
+- **Panorama** ("para onde o mundo vai"): de 8 em 8 horas com a janela aberta, ou pelo botão no painel. Traz os fios, quem empurra o quê e os próximos passos possíveis.
+
+**Arquivos:**
+- **`motor/historias.js`** (sem IA):
+  - junta as manchetes do plantão, do resumo e do termômetro em histórias, com a mesma regra do plantão: país e 2 raízes, ou 3 raízes, a até 8 h;
+  - cada história tem id estável (`dados/analista/historias.json`), países, organizações (`motor/atores.json`; pessoas não, porque líderes mudam), fontes, tendência (nova, crescendo, esfriando, estável) e **tom obrigatório**;
+  - o tom é sério pelo regex `SERIO` (morte, guerra, desastre, ataque, nuclear…) ou pela urgência ≥ 3.
+- **`motor/ia.js`**, o provedor trocável e grátis:
+  - `claude-cli` é o `claude.exe` do npm com o prompt enxuto: `--tools ""`, `--system-prompt-file`, `--setting-sources ""`, `--strict-mcp-config`, `--json-schema`, `--no-session-persistence`, cwd temporário e prioridade abaixo do normal. Fica em ~1 mil tokens de base e 3 a 5 s por pedido;
+  - `gemini` e `groq` são as cotas grátis, com chave no `.env` (`GEMINI_API_KEY`, `GROQ_API_KEY`). O Gemini acha sozinho o modelo "flash-lite". **Não testados:** o dono ainda não criou as chaves;
+  - ordem por tarefa (`ANALISTA_ORDEM_AMBIENTE`, `_PAIS`, `_PANORAMA`), cota por dia e por minuto (`dados/analista/uso.json`), cache de 30 min e um pedido por vez (o país fura a fila);
+  - login do Claude Code vencido pausa o `claude-cli` por 30 min com o motivo;
+  - **nunca usa nada pago.**
+- **`motor/env.js`:** lê o `.env` sem biblioteca. O `.env` está no `.gitignore` e não vai para a pasta portátil nem para a web.
+- **`motor/analista.js`:**
+  - **prompt fixo `SISTEMA`:** regras de fato x leitura, tom, sem partido e sem nota de risco;
+  - **esquema JSON:** abertura, fatos e leitura, cada um com `fontes` = ids `m…` das manchetes; mais ligações e continuidade;
+  - **`conferir()` (sem IA), recusa:**
+    - fonte inexistente;
+    - número ou citação fora das manchetes citadas;
+    - nome próprio que não está nas manchetes (fora a lista `COMUNS` e os países);
+    - leitura sem marca de hipótese;
+    - nota ou porcentagem de risco.
+    
+    Recusou: pede de novo 1 vez, com os erros;
+  - **o motor decide:** o tom (citou manchete de história séria → sério, e a abertura brincalhona vira uma de `ABERTURAS_SERIAS`) e o texto falado (`montarFala`);
+  - **memória de 7 dias:** `dados/analista/memoria.json`, com os comentários e os 10 últimos panoramas, para o "mais cedo eu falei…";
+  - **só trabalha com a janela aberta:** `janelaAte`, renovado a cada pedido da janela. Aí faz o lote do ambiente (4 comentários num pedido, a cada 25 min se a fila baixar), o panorama a cada 8 h e prepara os 4 países mais quentes.
+- **`orbita.js`** (janela, carregado depois do script principal):
+  - **cartão:** fica na coluna da direita, acima do termômetro; a posição vem por `ResizeObserver` do termômetro. Tem avatar em pixel art, a onda (desenhada no `Orbita.quadro`, chamado pelo `animacoesPequenas`, só enquanto fala e nunca no modo leve), a legenda com FATO/LEITURA e o "baseado em";
+  - **voz:** Web Speech API, com a Francisca ou o Antônio "Online (Natural)" do Edge (conferidos neste PC). O `abrir.js` abre o Edge com `--autoplay-policy=no-user-gesture-required`, e o robô fala sem clique. Se o navegador recusar, fica só a legenda até o 1º clique;
+  - **painel (`I`):** último comentário, panorama, o que falou hoje, ajustes (em `localStorage` `vigia.orbita`) e a IA em uso;
+  - **tecla `S`:** cala ou solta a voz;
+  - **ganchos no `vigia-global.html`:** `abrirDetalhe`, `fecharDetalhe`, `montarPainel` (`reanexar`), `abrirVig/Ao/Res`, `mostrarPlantao`, `animacoesPequenas`, o brilho do satélite e as teclas. Ganchos para teste: `Orbita._testar()` e `Orbita._tocar(c)`.
+
+**Rotas:** `/api/analista/{historias[?p=],estado,proximo,pais?p=,panorama (GET; POST faz um novo),historico}`. Na versão web essas rotas não existem, e o ÓRBITA fica escondido.
+
+**Medido em 10/12/2026** (A/B intercalado, com a versão de antes num 2º motor, porque um jogo usava a placa e os watts não serviram):
+
+| Situação | Antes | Agora |
+|---|---|---|
+| Robô quieto | 5,9% de CPU | 5,4% de CPU (igual) |
+| Falando sem parar | 5,6% de CPU | 6,2% de CPU (+0,6 ponto) |
+| Modo leve falando | — | +0,9 ponto |
+
+- A placa 3D ficou igual nos dois casos.
+- No `claude-cli`, o dia de testes usou 18 pedidos, todos pela assinatura.
+
+**Limites:**
+- Números escritos por extenso ("três mil") escapam da conferência, e o nome de uma pessoa que está noutra manchete da mesma lista passa.
+- O tom sério vem de palavras: uma tragédia sem nenhuma das palavras sai leve.
+- A frase de leitura pode ser fraca ("isso ainda é hipótese").
+- O `claude-cli` divide a assinatura com o Escritório Dark, e o login dele vence a cada ~1 mês: o robô avisa no painel e espera.
+
 ### Globo no estilo do app de rádio (13/11/2026, pedido do dono)
 
 O dono mostrou um vídeo do Instagram (um app de rádio chamado "E4RTH R4DIO": globo verde de pontinhos, borda brilhando, pixel art, caixa de terminal). Das 4 partes oferecidas, ele escolheu duas: **pontinhos de cidade** e **atmosfera + pixel art**. Não quis os contornos dos países nem a caixa de terminal.
@@ -443,6 +504,7 @@ O motor pesa de 45 a 82 MB de RAM e quase 0% de CPU.
   - Também mudou: aviso do Windows sem `-EncodedCommand`, `reg add` só uma vez, e o motor checa o `Host` e não cai com URL quebrada.
   - **Versão web na Netlify** (só leitura): https://vigia-global-3abeedf6.netlify.app. Usa `netlify/functions/api.js` com o mesmo motor, `ferramentas/gerar-web.js`, `netlify.toml` e o modo `WEB` na janela e na TV. Backups em `versoes/*-2026-11-17-antes-da-web.html`.
   - Backups: `versoes/*-2026-11-13-com-relevo.*` (a versão com relevo) e `versoes/*-2026-11-13-antes-do-rgb.*`.
+- **10/12/2026:** **ÓRBITA, o robô analista** (teclas `I` e `S`), com IA grátis (Claude Code do PC; Gemini e Groq opcionais) e voz Natural do Edge. Um commit por fase (`77af746`, `212910f`, `8cccad9` e o da documentação). Backups em `versoes/*-2026-12-10-antes-do-robo.*`.
 
 ## Ideias que ainda não foram feitas
 

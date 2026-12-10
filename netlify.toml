@@ -1,0 +1,38 @@
+# Versão WEB do Vigia Global na Netlify (só leitura). Detalhes no CLAUDE.md, "Versão web".
+# Publicar (no PC do dono, já logado na Netlify):  npx netlify-cli deploy --prod
+# O "command" monta a pasta dist/web (só a janela, a TV, os mapas e as cidades: nunca a dados/).
+[build]
+  command = "node ferramentas/gerar-web.js"
+  publish = "dist/web"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# a janela pede /api/... (igual ao motor do PC): vai para a função netlify/functions/api.js
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/"
+  to = "/vigia-global.html"
+  status = 200
+
+[[redirects]]
+  from = "/tv"
+  to = "/tv.html"
+  status = 200
+
+# projeto pessoal: fora dos buscadores
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
+[[headers]]
+  for = "/estados/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"

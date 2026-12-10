@@ -3,12 +3,13 @@
 // e conta os países citados nos títulos: 11 buscas a cada 15 minutos.
 const fs = require('fs');
 const path = require('path');
+const DADOS_DIR = require('./dados');            // a pasta dados/ (na versão web, uma pasta temporária)
 const { CATEGORIAS, lerFeed, buscaUrl, naFila } = require('./noticias');
 const { paisesNoTexto, semAcento } = require('./paises-texto');
 
 const A_CADA = 15 * 60e3;
-const HIST = path.join(__dirname, '..', 'dados', 'calor-historico.json');
-const ATUAL = path.join(__dirname, '..', 'dados', 'calor-atual.json');      // a última medição boa, para aparecer logo ao religar o PC
+const HIST = path.join(DADOS_DIR, 'calor-historico.json');
+const ATUAL = path.join(DADOS_DIR, 'calor-atual.json');      // a última medição boa, para aparecer logo ao religar o PC
 // sem internet (o PC acabou de ligar e o Wi-Fi ainda está conectando): tenta de novo logo, em vez de esperar 15 min
 const ESPERAS = [30e3, 60e3, 2 * 60e3, 5 * 60e3];
 const hora = () => new Date().toLocaleTimeString('pt-BR');

@@ -66,7 +66,7 @@ let emAndamento = 0; const fila = [];
 function naFila(fn) {
   return new Promise((ok, erro) => {
     const vai = () => { emAndamento++; fn().then(ok, erro).finally(() => { emAndamento--; const prox = fila.shift(); if (prox) prox(); }); };
-    emAndamento < 4 ? vai() : fila.push(vai);
+    emAndamento < (process.env.VIGIA_WEB ? 8 : 4) ? vai() : fila.push(vai);     // na web, 8: a função da Netlify tem só 10 s
   });
 }
 

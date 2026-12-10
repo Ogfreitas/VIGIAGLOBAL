@@ -17,5 +17,12 @@ desktop.ini
 # Globo em relevo (testado em 12 e 13/11/2026 e desligado a pedido do dono): as curvas ficam só no PC
 relevo/
 
-# O VigiaGlobal.exe montado por ferramentas/gerar-exe.js (~35 MB, leva o Node dentro): fica só no PC
+# A pasta portátil e o VigiaGlobal.zip montados por ferramentas/gerar-pacote.js (~39 MB, levam o Node dentro): ficam só no PC
 dist/
+
+# Versão web (Netlify): a pasta do site e os nomes dos estados são montados por ferramentas/gerar-web.js; .netlify/ é o vínculo local com o site
+netlify/functions/estados-nomes.json
+.netlify/
+
+# Chaves das IAs do robô analista (Gemini, Groq...): nunca vão para o GitHub
+.env

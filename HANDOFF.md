@@ -83,11 +83,11 @@ flowchart LR
 | `motor/fontes-pais.js` | O país de cada veículo, para o "visto em". **Sem certeza, fica sem país.** |
 | `motor/traduzir.js` | Traduz as manchetes em inglês (Google `client=gtx`), no máximo 60 a cada 10 min, com cache. |
 | `motor/resumo.js` | **Resumo do dia:** 10 histórias do Mundo e 5 do Brasil. Manda no Telegram 1 vez por dia, no horário escolhido. |
-| `motor/avisos.js` | Toast do Windows (PowerShell, AUMID `VigiaGlobal`; o clique abre o link) e Telegram (`sendMessage`). |
-| `motor/brave.js` + `trazer-brave.cs` | Abre o link no Brave e traz a janela dele para a frente. O `.exe` é compilado sozinho no 1º uso pelo `csc.exe` do .NET Framework do Windows (não vai para o git). |
+| `motor/avisos.js` | Toast do Windows e Telegram (`sendMessage`). O toast sai num PowerShell que recebe o script em texto aberto pela entrada (`-Command -`), **nunca** com `-EncodedCommand` ou `-WindowStyle Hidden`, porque antivírus desconfia. O AUMID `VigiaGlobal` é gravado no registro só uma vez por pasta (marca em `dados/avisos-registrado.txt`). O clique no toast abre o link. |
+| `motor/brave.js` + `trazer-brave.cs` | Abre o link no Brave e traz a janela dele para a frente. O `.exe` é compilado sozinho no 1º uso pelo `csc.exe` do .NET Framework do Windows (não vai para o git nem para a pasta portátil; sem o `.cs`, o motor não compila nada). |
 | `motor/tv.js` | **TV ao vivo:** `LISTA` com 35 países e 68 canais (id `UC…` fixo). `aoVivo(id)` lê `youtube.com/channel/<id>/live` e devolve `videoId`, título, quantos assistem e se toca fora do YouTube. Cache de 10 min (2 min se estava fora do ar). |
 | `estados/XX.json` | Contornos dos estados de 175 países (Natural Earth, domínio público, 3,9 MB). |
-| `ferramentas/gerar-exe.js` · `ferramentas/lancador.cs` | Montam o `dist/VigiaGlobal.exe` (~39 MB, fora do git): um arquivo que leva o Vigia, com o Node dentro, para outro PC com Windows. Ele se instala em `%LOCALAPPDATA%\VigiaGlobal`, cria os atalhos e pergunta se liga com o Windows. Detalhes no `CLAUDE.md`. |
+| `ferramentas/gerar-pacote.js` · `ferramentas/lancador.cs` | Montam a **pasta portátil** `dist/VigiaGlobal/` e o `dist/VigiaGlobal.zip` (~39 MB, fora do git) para levar o Vigia a outro PC com Windows. A pasta tem o `Vigia Global.exe` (um lançador que só roda `app\node.exe app\abrir.js`), um `LEIA-ME.txt` e a `app/`, com o Node assinado dentro. Não instala nada. Era um .exe que se instalava sozinho, mas o Kaspersky acusou como vírus (falso positivo; ver `CLAUDE.md`, 17/11/2026). |
 | `cidades.js` · `ferramentas/gerar-cidades.js` | As 1.251 cidades que brilham no globo (Natural Earth populated places, domínio público, 23 KB) e o script que gera o arquivo. |
 | `ferramentas/gerar-relevo.js` | Do globo em relevo (**desligado** em 13/11/2026): gera curvas de nível a partir do Terrain Tiles (AWS Open Data / Mapzen) na pasta `relevo/`, que fica só no PC (`.gitignore`). Guardado para o caso de o dono querer de volta. |
 | `ferramentas/reiniciar-motor.js` | Para o motor, liga de novo e confere `/api/saude`. |
@@ -96,8 +96,16 @@ flowchart LR
 | `config.exemplo.json` | Modelo do `dados/config.json`. |
 | `CLAUDE.md` | Contexto completo para o Claude Code: regras, medições de desempenho e linha do tempo. **Leia junto com este arquivo.** |
 | `melhorias-portal.md` | O plano em 4 fases, com as regras de cada uma. |
+| `motor/dados.js` | Onde fica a pasta `dados/`. Com `VIGIA_DADOS`, a versão web usa uma pasta temporária e nunca toca a de verdade. |
+| `netlify/functions/api.js` · `netlify.toml` · `ferramentas/gerar-web.js` | **Versão web** na Netlify, só leitura: https://vigia-global-3abeedf6.netlify.app. A função responde o `/api/*` com o mesmo `motor/`, com `VIGIA_WEB=1` (sem avisos nem Telegram) e prazo de 10 s. O `gerar-web.js` monta a `dist/web` só com a janela, a TV, as cidades e os mapas. Publicar: `npx netlify-cli deploy --prod`. A janela e a TV têm o modo `WEB` (fora do localhost ou com `?web`): links em aba nova, sem vigiados. Detalhes no `CLAUDE.md`. |
 
-**Fora do git** (veja o `.gitignore`): `dados/`, que tem os segredos e o estado; `versoes/`, com os backups locais; e `motor/trazer-brave.exe`.
+**Fora do git** (veja o `.gitignore`):
+- `dados/`, que tem os segredos e o estado;
+- `versoes/`, com os backups locais;
+- `motor/trazer-brave.exe`;
+- `dist/`, com a pasta portátil e a versão web;
+- `.netlify/`;
+- `netlify/functions/estados-nomes.json`, gerado.
 
 ## 4. Os ciclos do motor (o que roda sozinho)
 

@@ -46,9 +46,14 @@ function lerCorpo(req, max) {
   });
 }
 
+// só atende quem chama pelo endereço local: um site de fora que tente se passar por "localhost" (DNS rebinding) fica sem resposta
+const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+
 http.createServer(async (req, res) => {
-  const url = new URL(req.url, 'http://localhost');
-  let rel = decodeURIComponent(url.pathname);
+  if (!HOSTS.has(req.headers.host)) { res.writeHead(403); return res.end('Pedido não permitido'); }
+  let url, rel;
+  try { url = new URL(req.url, 'http://localhost'); rel = decodeURIComponent(url.pathname); }
+  catch { res.writeHead(400); return res.end('Endereço inválido'); }       // (um "%E0" solto derrubava o motor)
   try {
     if (rel === '/api/saude') return json(res, 200, { ok: true, app: 'vigia-global', assuntos: Object.keys(CATEGORIAS), brave: !!caminhoBrave() });
     // Termômetro: manchetes das últimas 24 h por país e assunto

@@ -186,27 +186,107 @@ Atalhos:
   - câmera inclinada que gira em volta de um ponto fora do país estranha; no mergulho, arrastar tem que deslizar o mapa;
   - a cópia de teste fora da tela só recebe ~11 a 25 `requestAnimationFrame` por segundo, então não serve para medir fluidez, só o custo de cada quadro.
 
-### VigiaGlobal.exe: levar para outro computador (17/11/2026, pedido do dono)
+### Pasta portátil: levar para outro computador (17/11/2026, pedido do dono)
 
-- **O que é:** `dist/VigiaGlobal.exe`, um arquivo só de ~39 MB, que fica fora do git. Roda em Windows 10/11 sem instalar nada.
-  - Dentro vai um `app.zip` com o `node.exe` deste PC, o motor, a janela, a TV, os 175 mapas e as cidades.
-  - **Não vão** `dados/` (token do Telegram, vigiados, histórico), `versoes/`, `relevo/` nem `.git`.
-- **Montar de novo** (depois de mudar o código): `node ferramentas/gerar-exe.js`, uns 6 s.
-  - Usa o `csc.exe` do .NET Framework 4 que vem no Windows para compilar `ferramentas/lancador.cs`, e o `tar.exe` do Windows para fazer o zip.
-  - Cada montagem ganha uma versão nova (`versao.txt`: data, hora e commit).
-- **O que o .exe faz no outro PC** (`lancador.cs`):
-  1. Instala ou atualiza em `%LOCALAPPDATA%\VigiaGlobal\app`, só quando a versão embutida muda. Antes, para o motor que estiver rodando dessa pasta, e nunca mexe na `dados\` de lá.
-  2. Guarda uma cópia de si em `%LOCALAPPDATA%\VigiaGlobal\VigiaGlobal.exe`.
-  3. Na primeira vez, cria atalhos (Área de Trabalho, Menu Iniciar e "Desinstalar Vigia Global") e **pergunta** se o motor liga com o Windows. Se sim, cria um atalho na Inicialização com `--sem-janela`.
-  4. Roda `node abrir.js`.
-  - Opções: `--sem-janela`, `--desinstalar` (pergunta antes) e `--extrair-em <pasta>` (só extrai; para testar).
-- **Telegram no outro PC:** o pacote vai sem o token. Para ter os avisos, é preciso copiar o `dados\config.json` para `%LOCALAPPDATA%\VigiaGlobal\app\dados\` de lá, à mão.
-- **Teste** (17/11/2026, sem mexer no Vigia deste PC):
-  - `--extrair-em` numa pasta temporária;
-  - o `node.exe` do pacote ligou o `servidor.js` na porta 8799 (`VIGIA_PORTA`, que o `servidor.js` e o `abrir.js` aceitam só para teste), e todas as rotas responderam;
-  - a janela abriu na cópia de teste do Edge sem erro;
-  - a parte de instalar (atalhos e a pergunta) **não** foi rodada aqui, para não criar atalhos neste PC.
-- **Avisos ao dono:** o .exe não é assinado, então o Windows pode mostrar "O Windows protegeu o computador" (clicar em "Mais informações" → "Executar assim mesmo"). A janela precisa do Microsoft Edge, que vem no Windows.
+- **O que é:** `dist/VigiaGlobal.zip` (~39 MB) e a mesma coisa aberta em `dist/VigiaGlobal/`. Os dois ficam fora do git. Roda em Windows 10/11 sem instalar nada:
+  - `Vigia Global.exe`: o lançador (`ferramentas/lancador.cs`, ~74 KB, quase tudo é o ícone). **Só** roda `app\node.exe app\abrir.js` da própria pasta. Com `--sem-janela`, só liga o motor.
+  - `LEIA-ME.txt`, para o dono: como abrir, criar atalho, ligar com o Windows (atalho em `shell:startup` com `--sem-janela`), Telegram, atualizar e tirar.
+  - `app/` leva o `node.exe` deste PC como veio, com a assinatura da OpenJS Foundation. Vão também o motor, a janela, a TV, os 175 mapas e as cidades.
+  - **Não vão:**
+    - `dados/` (token do Telegram, vigiados, histórico);
+    - `ferramentas/` (coisas de desenvolvimento);
+    - `motor/trazer-brave.cs`. Sem ele, o motor do outro PC não compila o ajudante e a aba do Brave pode abrir atrás;
+    - `versoes/`, `relevo/` e `.git`.
+- **Montar de novo** (depois de mudar o código): `node ferramentas/gerar-pacote.js`, uns 5 s.
+  - Usa o `csc.exe` do .NET Framework 4 do Windows e o `tar.exe` do Windows.
+  - A versão (data, hora e commit) vai em `app/versao.txt` e no fim do LEIA-ME.
+- **Telegram no outro PC:** copiar o `dados\config.json` para `app\dados\` da pasta, à mão.
+- **Atualizar no outro PC:**
+  1. Finalizar o "Node.js JavaScript Runtime" no Gerenciador de Tarefas, porque o motor segura o `node.exe` aberto.
+  2. Guardar `app\dados`.
+  3. Trocar a pasta e pôr `app\dados` de volta.
+
+#### O Kaspersky acusou vírus (17/11/2026): por que a pasta, e não um .exe só
+
+A 1ª versão era `dist/VigiaGlobal.exe`, um arquivo só. Ele levava um `app.zip` embutido, instalava em `%LOCALAPPDATA%\VigiaGlobal`, copiava a si mesmo para lá, criava atalhos pelo `WScript.Shell`, **perguntava** se ligava com o Windows e parava o `node.exe` antigo. O dono pôs no pendrive e o **Kaspersky acusou vírus**, num outro PC. Não sabemos o nome exato da detecção.
+
+**Conferido aqui que era falso positivo:**
+- **O código do .exe.** Foi lido sem executar (carga só de leitura do .NET + leitura do IL). Ele chama só 62 funções do .NET: arquivo, zip, processo, MessageBox e WScript.Shell. Não tem rede, não tem P/Invoke e não mexe no registro.
+- **A compilação.** Compilado de novo do `lancador.cs` do GitHub com o mesmo `app.zip`: o IL de cada método e o recurso deram iguais. Só 62 bytes de 41 MB mudaram, a data e o id que o compilador gera a cada vez.
+- **O pacote embutido.** Os 199 arquivos do `app.zip` são idênticos aos do projeto. Além deles, só o `node.exe` (assinatura **válida** da OpenJS Foundation), o `versao.txt` e a licença.
+- **Antivírus deste PC.** O Windows Defender não achou nada.
+- **Revisão independente.** Um subagente leu todo o código que vai no pacote e não achou nada malicioso. A rede vai só para as fontes de notícia, YouTube, Google Tradutor e Telegram; não há eval nem código baixado; nada vai para fora além do Telegram do dono.
+
+**Por que parece vírus:** um .exe sem assinatura que solta outro .exe e o roda escondido, copia a si mesmo para o AppData, cria atalho de inicialização e mata processo age igual a um "dropper". O que mudou:
+- **O pacote.** Agora é uma pasta portátil. O único .exe nosso é o lançador de 1 método (15 chamadas: `File.Exists`, `Process.Start` e `MessageBox`). Ele não leva nada embutido e não instala, não copia, não cria atalho, não liga com o Windows e não para processo. O Defender também não acha nada nele.
+- **`motor/avisos.js`.**
+  - O aviso do Windows saía num PowerShell com `-WindowStyle Hidden -EncodedCommand` (script em base64), o jeito clássico de vírus esconder comando. Agora o script vai em texto aberto pela entrada (`-Command -`), e quem esconde a janela é o `windowsHide`. Testado: o PowerShell sai com 0, sem erro.
+  - O `reg add` do AUMID rodava toda vez que o motor ligava. Agora roda uma vez por pasta, com a marca em `dados/avisos-registrado.txt`, que guarda o caminho do ícone.
+- **`abrir.js`.** Sem Edge, abre com `explorer.exe <url>` em vez de `cmd /c start`.
+- **`servidor.js`** (achados da revisão; não eram coisa de antivírus):
+  - só atende `Host` `localhost:PORTA` ou `127.0.0.1:PORTA` (403 para o resto, contra DNS rebinding);
+  - `%E0` solto na URL derrubava o motor; agora responde 400.
+- **No PC do dono continua igual** o `trazer-brave` (compilado na hora pelo `csc`, com `SetForegroundWindow`/`keybd_event`). Aqui o Defender não reclama. Ele só não vai no pacote.
+
+**Teste do pacote (17/11/2026):**
+- O zip foi extraído pelo próprio Explorador (`Shell.Application`). Saíram 200 arquivos iguais aos da pasta montada.
+- O `Vigia Global.exe --sem-janela` foi aberto com `VIGIA_PORTA=8799`. O motor ligou, todas as rotas responderam e nenhum `trazer-brave.exe` foi criado.
+- A janela abriu na cópia de teste do Edge: 31.541 pontos, 1.251 cidades, console sem erro.
+- **Não testado:** um Kaspersky de verdade (não há neste PC). Para ter certeza, o dono pode mandar o zip ao VirusTotal ou ao opentip.kaspersky.com; isso publica o arquivo para as empresas de antivírus, mas ele não tem segredo.
+- O que ainda pode fazer um antivírus implicar: o lançador não é assinado (certificado de código é pago) e é novo, sem reputação. Se acontecer, é falso positivo para reportar ao Kaspersky.
+
+**Não volte** ao .exe que instala sozinho, nem a `-EncodedCommand` ou `-WindowStyle Hidden` no PowerShell.
+
+### Versão web na Netlify (17/11/2026, pedido do dono: "coloque no ar na Netlify para rodar web")
+
+- **Endereço:** https://vigia-global-3abeedf6.netlify.app. O projeto na Netlify é `vigia-global-3abeedf6`, no time `ogfreitas` (plano grátis); o nome `vigia-global` já existia.
+  - O vínculo local fica em `.netlify/state.json`, fora do git.
+  - **Acesso:** o time tranca sites novos com login da Netlify. O dono escolheu **aberto para quem tem o link**, então a produção está pública e só as prévias pedem login (`sso_login_context: non_production`, igual ao outro site dele).
+  - Fica fora dos buscadores: `X-Robots-Tag: noindex`.
+- **Publicar de novo**, depois de mudar a janela ou o motor: `npx netlify-cli deploy --prod`, na pasta do Vigia.
+  - O CLI já está no cache do npx e logado neste PC.
+  - O `netlify.toml` roda `node ferramentas/gerar-web.js` antes e sobe só a `dist/web` e a função.
+  - Não precisa de git nem de GitHub.
+- **Como funciona:**
+  - **Site:** a `dist/web` tem só a janela, a TV, as cidades, os ícones e os `estados/XX.json`. O `gerar-web.js` confere que não entrou mais nada e **nunca** põe a `dados/` ali.
+  - **`/api/*`:** vai para `netlify/functions/api.js`, uma função só, que usa o **mesmo `motor/`** do PC.
+  - **Estado:** a função liga `VIGIA_WEB=1` e `VIGIA_DADOS` (pasta temporária; veja `motor/dados.js`). Com isso, nada lê a `dados/` de verdade, nem nos testes aqui.
+  - **Avisos:** o `motor/avisos.js` não avisa nada, nem Windows nem Telegram. O token não sobe.
+  - **Leitura das fontes:** não há motor ligado o tempo todo. Cada pedido lê as fontes na hora:
+    - `plantao.atualizarWeb()` lê todas as fontes que a função ainda não leu;
+    - o termômetro mede de novo depois de 15 min;
+    - a função "morna" lembra o que leu.
+  - **Prazo:** a Netlify corta a função em 10 s. Por isso a fila de buscas ao Google vai a 8 de uma vez na web (4 no PC), e cada rota tem prazo de 8 a 8,5 s.
+  - **CDN:** a resposta fica guardada por rota (`Netlify-CDN-Cache-Control`): notícias 15 min, termômetro 10 min, plantão e AO VIVO 90 s, resumo 15 min, TV 5 min. Resposta incompleta não fica guardada.
+  - **Só leitura.** `POST` em vigiados, testar aviso, resumo no Telegram e abrir no Brave dão 403 ("só no Vigia do PC"). O GET de vigiados volta vazio.
+- **Modo web na janela e na TV:** `WEB` é verdade fora do localhost, ou com `?web` no endereço, para testar aqui.
+  - Os links abrem numa aba nova. O "no Brave" sai dos textos (`NO_BRAVE`).
+  - O painel ★ Vigiados explica que é só no PC, e o resumo não oferece o Telegram.
+  - O boot diz "servidor web".
+- **TV na web.** Da Netlify (AWS), a página `/channel/<id>/live` volta com "Faça login para confirmar que você não é um bot" e não diz qual vídeo está no ar. O `motor/tv.js` procura então na **aba "Ao vivo" do canal** (`naAba`, página `/channel/<id>/streams`), que não é barrada:
+  - o vídeo com o selo AO VIVO é o `"animationActivationTargetId"` logo depois de `THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE`;
+  - título e "assistindo" saem do mesmo pedaço da página;
+  - o vídeo é o mesmo que a `/live` dá no PC (conferido em 6 canais);
+  - a resposta leva `via: "aba"`.
+  - **Medido em 17/11/2026, da Netlify:** 66 dos 68 canais acharam o ao vivo. Os 2 restantes estavam fora do ar de verdade (i24 francês; ABS-CBN, que ia começar em 12 min).
+  - **Tocando no site da Netlify** (17/11/2026; cada canal testado até o player dizer "tocando"): **65 de 68**.
+    - A **CNN americana** dá erro 150 só no endereço da Netlify; no Vigia do PC ela toca.
+    - O i24 francês e a ABS-CBN estavam fora do ar.
+    - Com erro 101/150/152, a TV diz que o canal "não deixa assistir aqui" e oferece o YouTube e as outras emissoras do país.
+  - **Último recurso:** se nem a aba vier, o `tv.html` toca `embed/live_stream?channel=<id>`. Esse embed dá **erro 150** em vários canais, como a CNN Brasil. O dono reclamou ("não está abrindo TVs ao vivo") quando a TV web só tinha esse caminho.
+  - **Cuidado depois de publicar:** a CDN guarda a resposta da TV por 5 min e ainda serve a velha (`stale-while-revalidate`) por até 20 min. Por isso, logo depois do deploy, um canal ainda pode vir com a resposta antiga.
+- **Testado (17/11/2026):**
+  - **Aqui no PC:** `netlify-local.js` (no scratchpad da sessão) imita a Netlify: `dist/web` + a função, porta 8798. A janela abriu com `?web` na cópia de teste do Edge, sem erro no console. A `dados/` não foi tocada.
+  - **No ar:**
+    - todas as rotas deram 200, entre 0,3 e 1,3 s, e a segunda vez vem da CDN ("hit");
+    - as 8 fontes do plantão funcionaram, inclusive o Reddit;
+    - `/dados/config.json`, `/servidor.js` e `/motor/*` dão 404, e os POST dão 403.
+- **Limites:**
+  - Na web não há vigiados nem "esquentou" (o termômetro não tem o histórico de 24 h).
+  - O resumo não tem "países que esquentaram".
+  - Algumas manchetes em inglês do AO VIVO ficam sem tradução: o Google Tradutor tem cota, e a função traduz aos poucos.
+  - No celular, a página abre, mas o layout é de computador: o título encosta no relógio e o globo fica pequeno.
+  - A Netlify põe um botão "Powered by Netlify" no canto.
 
 ### Globo no estilo do app de rádio (13/11/2026, pedido do dono)
 
@@ -358,6 +438,10 @@ O motor pesa de 45 a 82 MB de RAM e quase 0% de CPU.
   - Ficaram o **motor de cor** (tecla `K`) e as correções de engasgo (largura guardada e mapa pedido antes das notícias).
   - **Globo no estilo do app de rádio** (vídeo do Instagram que o dono mostrou): pontinhos mais finos, cidades brilhando (Natural Earth), atmosfera na borda, satélite e disco voador em pixel art.
 - **17/11/2026:** enviado ao GitHub (`209bb65`). **VigiaGlobal.exe** para levar a outro computador (`ferramentas/gerar-exe.js` + `ferramentas/lancador.cs`).
+  - No mesmo dia, o Kaspersky de outro PC acusou o .exe de vírus. Foi conferido como falso positivo.
+  - O .exe virou **pasta portátil** (`ferramentas/gerar-pacote.js` → `dist/VigiaGlobal.zip`).
+  - Também mudou: aviso do Windows sem `-EncodedCommand`, `reg add` só uma vez, e o motor checa o `Host` e não cai com URL quebrada.
+  - **Versão web na Netlify** (só leitura): https://vigia-global-3abeedf6.netlify.app. Usa `netlify/functions/api.js` com o mesmo motor, `ferramentas/gerar-web.js`, `netlify.toml` e o modo `WEB` na janela e na TV. Backups em `versoes/*-2026-11-17-antes-da-web.html`.
   - Backups: `versoes/*-2026-11-13-com-relevo.*` (a versão com relevo) e `versoes/*-2026-11-13-antes-do-rgb.*`.
 
 ## Ideias que ainda não foram feitas

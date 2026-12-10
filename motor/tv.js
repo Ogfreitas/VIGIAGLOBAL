@@ -70,12 +70,37 @@ async function procurar(id) {
     const cs = d.contents.twoColumnWatchNextResults.results.results.contents;
     vendo = +(cs.find(c => c.videoPrimaryInfoRenderer).videoPrimaryInfoRenderer.viewCount.videoViewCountRenderer.originalViewCount) || 0;
   } catch { }
-  const aoVivo = !!vd.isLive && ps.status === 'OK';
+  // Para servidor (a versão web roda na Netlify/AWS), o YouTube pede "confirme que você não é um bot" (LOGIN_REQUIRED) e
+  // não diz qual vídeo está no ar. Aí vale a aba "Ao vivo" do canal (naAba, abaixo), que não é barrada. Quem toca o vídeo
+  // é o navegador de quem assiste, e esse não é barrado.
+  if (ps.status === 'LOGIN_REQUIRED' && !(vd.isLive && vd.videoId)) {
+    const a = await naAba(id).catch(() => undefined);
+    if (a) return { id, aoVivo: true, videoId: a.videoId, titulo: a.titulo, vendo: a.vendo, embed: null, motivo: '', via: 'aba' };
+    if (a === null) return { id, aoVivo: false, videoId: null, titulo: '', vendo: 0, embed: null, motivo: 'fora do ar agora', via: 'aba' };
+  }
+  const bot = ps.status === 'LOGIN_REQUIRED' && !!vd.isLive && !!vd.videoId;
+  const aoVivo = !!vd.isLive && (ps.status === 'OK' || bot);
   return {
     id, aoVivo, videoId: aoVivo ? vd.videoId : null, titulo: aoVivo ? vd.title : '', vendo: aoVivo ? vendo : 0,
-    embed: aoVivo ? ps.playableInEmbed !== false : null,
+    embed: aoVivo ? (bot ? null : ps.playableInEmbed !== false) : null,
     motivo: aoVivo ? '' : ps.status && ps.status !== 'OK' ? (ps.reason || ps.status) : 'fora do ar agora',
   };
+}
+// A aba "Ao vivo" (/streams) do canal: o vídeo com o selo AO VIVO (badgeStyle THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE, e logo
+// depois "animationActivationTargetId" = id do vídeo). Conferido em 17/11/2026: o mesmo vídeo que a página /live dá.
+// Devolve { videoId, titulo, vendo }, null (nenhum ao vivo agora) ou erra se a página não veio.
+async function naAba(id) {
+  const r = await fetch(`https://www.youtube.com/channel/${id}/streams`, { headers: { 'User-Agent': UA, 'Accept-Language': 'pt-BR,pt;q=0.9' }, signal: AbortSignal.timeout(8000) });
+  if (!r.ok) throw new Error('YouTube respondeu ' + r.status);
+  const s = await r.text();
+  if (!s.includes('ytInitialData')) throw new Error('página sem dados');
+  const m = /"badgeStyle":"THUMBNAIL_OVERLAY_BADGE_STYLE_LIVE","animationActivationTargetId":"([\w-]{11})"/.exec(s);
+  if (!m) return null;
+  const depois = s.slice(m.index, m.index + 8000);
+  let titulo = ''; try { titulo = JSON.parse('"' + ((depois.match(/"title":\{"content":"((?:[^"\\]|\\.)*)"/) || [])[1] || '') + '"'); } catch { }
+  const v = depois.match(/"content":"([\d.,]+)\s*(mil|mi)?\s*(?:pessoas\s*)?assistindo/);
+  const vendo = v ? Math.round(parseFloat(v[1].replace(/\./g, '').replace(',', '.')) * (v[2] === 'mil' ? 1e3 : v[2] === 'mi' ? 1e6 : 1)) : 0;
+  return { videoId: m[1], titulo, vendo };
 }
 const cache = new Map();          // id → { em, dados } ou { pendente }
 async function aoVivo(id, deNovo) {          // deNovo: a transmissão acabou, procura outra (se a resposta guardada tem mais de 1 min)
@@ -96,4 +121,4 @@ function lista() {
     paises: PAISES.map(x => ({ ...x, canais: x.canais.map(c => { const k = cache.get(c.id); return { ...c, aoVivo: k && k.dados && agora - k.em < 10 * 60e3 ? k.dados.aoVivo : null }; }) })),
   };
 }
-module.exports = { lista, aoVivo };
+module.exports = { lista, aoVivo, naAba };

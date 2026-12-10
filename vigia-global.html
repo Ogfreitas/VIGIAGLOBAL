@@ -534,6 +534,10 @@ function sorteioPesado(lista, peso) {          // sorteia com mais chance para q
 const rnd = (a, b) => a + Math.random() * (b - a);
 const coordTxt = c => `${Math.abs(c.lat).toFixed(2)}°${c.lat >= 0 ? 'N' : 'S'}  ${Math.abs(c.lon).toFixed(2)}°${c.lon >= 0 ? 'L' : 'O'}`;
 const API = '';                 // o motor do Vigia serve a própria janela (http://localhost:8788)
+// VERSÃO WEB (Netlify): fora do localhost não há motor no PC. As notícias vêm da função da Netlify (o mesmo motor), os links
+// abrem numa aba nova e vigiados/avisos/Telegram ficam só no Vigia do PC. "?web" no endereço força o modo web (para testar aqui).
+const WEB = !['localhost', '127.0.0.1'].includes(location.hostname) || /[?&]web\b/.test(location.search);
+const NO_BRAVE = WEB ? '' : ' no Brave';
 // modo leve ou "animações desligadas" no Windows: nada de movimento extra (pings só de plantão/vigiado, sem teletipo, sem voo)
 const semMovimento = () => modoLeve || calmo;
 // última vez que o dono mexeu em algo (mouse, tecla, rodinha): o plantão só move a câmera com ele parado há 20 s
@@ -1002,6 +1006,7 @@ function aviso(txt, ms = 2400) {
 }
 async function abrirNoBrave(n) {
   if (!n || !n.link) return;
+  if (WEB) { window.open(n.link, '_blank', 'noopener'); return; }      // na web: aba nova
   aviso(`↗ abrindo no Brave${n.fonte ? ' · ' + n.fonte : ''}…`);
   let r = null;
   try { r = await fetch(`${API}/api/abrir`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link: n.link }) }); } catch { }
@@ -1011,7 +1016,7 @@ async function abrirNoBrave(n) {
   window.open(n.link, '_blank', 'noopener');
 }
 function linkBrave(a, n) {            // <a> que abre no Brave (clique normal, Ctrl+clique e botão do meio)
-  a.href = n.link; a.title = 'Abrir no Brave';
+  a.href = n.link; a.title = 'Abrir' + NO_BRAVE;
   a.onclick = ev => { ev.preventDefault(); ev.stopPropagation(); abrirNoBrave(n); };
   a.onauxclick = ev => { if (ev.button === 1) { ev.preventDefault(); ev.stopPropagation(); abrirNoBrave(n); } };
   return a;
@@ -1138,7 +1143,7 @@ function mostrarAlertas() {
     const li = el('li', a.vig ? (a.vig === '🚨' ? 'vig pl' : 'vig') : ''), abre = () => a.n.link ? abrirNoBrave(a.n) : a.p ? abrirDetalhe(a.p) : abrirVig();
     const cat = CAT_POR_ID[a.cat];
     li.tabIndex = 0; li.style.setProperty('--c', a.vig ? '#FDE047' : cat.cor);
-    li.title = `${a.vig ? 'Vigiados' : cat.nome} · ${a.n.titulo}\n${a.n.link ? 'clique: abrir no Brave' : 'clique: ver o país'}${a.p ? ` · clique em ${a.p.cod}: todas de ${a.p.nome}` : ''}`;
+    li.title = `${a.vig ? 'Vigiados' : cat.nome} · ${a.n.titulo}\n${a.n.link ? 'clique: abrir' + NO_BRAVE : 'clique: ver o país'}${a.p ? ` · clique em ${a.p.cod}: todas de ${a.p.nome}` : ''}`;
     const cod = el('b', '', (a.vig ? a.vig + ' ' : '') + (a.p ? a.p.cod : ''));
     cod.title = a.p ? `Ver todas as notícias de ${a.p.nome}` : 'Abrir os vigiados';
     cod.onclick = ev => { ev.stopPropagation(); a.p ? abrirDetalhe(a.p) : abrirVig(); };
@@ -1535,7 +1540,7 @@ function montarPainel(p) {
       caixa.replaceChildren(ol);
     });
   }
-  painelEl.append(cab, corpo, el('footer', '', 'Google Notícias · em português · clique numa manchete para abrir no Brave'));
+  painelEl.append(cab, corpo, el('footer', '', 'Google Notícias · em português · clique numa manchete para abrir' + NO_BRAVE));
 }
 addEventListener('keydown', ev => {      // Esc: do estado volta para o país; do país volta para o mundo
   if (ev.key !== 'Escape') return;
@@ -1977,6 +1982,7 @@ async function carregarVig() {
   try { const r = await fetch(`${API}/api/vigiados`); if (r.ok) aplicarVig(await r.json()); } catch { }
 }
 async function salvarVig(parcial) {
+  if (WEB) { aviso('Na versão web os vigiados não ficam salvos: eles funcionam no Vigia do PC', 4000); return false; }
   try {
     const r = await fetch(`${API}/api/vigiados`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(parcial) });
     if (!r.ok) throw new Error();
@@ -2026,10 +2032,14 @@ function opcao(texto, marcado, mudou, desligado, dica) {
 function montarVig() {
   vigEl.replaceChildren();
   const cab = el('header'), tt = el('div');
-  tt.append(el('b', '', '★ VIGIADOS'), el('small', '', `o motor confere a cada ${vig.intervalo} min, mesmo com a janela fechada`));
+  tt.append(el('b', '', '★ VIGIADOS'), el('small', '', WEB ? 'só no Vigia do PC' : `o motor confere a cada ${vig.intervalo} min, mesmo com a janela fechada`));
   const x = el('button', 'fechar', '×'); x.setAttribute('aria-label', 'Fechar'); x.onclick = () => fecharVig();
   cab.append(el('i'), tt, x);
   const corpo = el('div', 'corpo');
+  if (WEB) {
+    corpo.append(el('div', 'vestado', 'Na versão web não tem vigiados nem avisos: eles precisam do motor ligado no seu PC (notificação do Windows e Telegram). Aqui dá para ver as notícias de cada país, o termômetro, o AO VIVO, o resumo do dia e a TV.'));
+    vigEl.append(cab, corpo, el('footer', '', 'V abre/fecha · Esc fecha')); return;
+  }
   // países
   corpo.append(el('h5', '', `PAÍSES · ${vig.paises.length}/15`), el('div', 'vestado', 'avisa notícia urgente (ataque, terremoto, golpe…) e quando o país esquenta no termômetro'));
   const cp = el('div', 'vchips');
@@ -2120,7 +2130,7 @@ function montarVig() {
     }
     corpo.append(ol);
   }
-  vigEl.append(cab, corpo, el('footer', '', 'clique numa manchete para abrir no Brave · V abre/fecha · Esc fecha'));
+  vigEl.append(cab, corpo, el('footer', '', 'clique numa manchete para abrir' + NO_BRAVE + ' · V abre/fecha · Esc fecha'));
   if (focarVig) { const f = vigEl.querySelector(`input[data-qual="${focarVig}"]`); focarVig = null; if (f) f.focus(); }
 }
 setInterval(carregarVig, 60e3);
@@ -2148,7 +2158,7 @@ function montarFaixa() {
     a.style.setProperty('--q', n.grupo ? '#FDBA74' : n.urgencia >= 3 ? '#F87171' : '#FCA5A5');
     a.append(el('b', '', n.grupo ? `↑ ${n.fontes} FONTES${pais ? ' · ' + pais : ''}` : (pais || 'MUNDO')), n.titulo,
       el('em', '', n.grupo ? 'esquentando agora' : [n.fonte, haQuanto(n.quando)].filter(Boolean).join(' · ')));
-    a.title = (n.original ? `original: ${n.original}\n` : '') + (n.link ? 'clique: abrir no Brave' : '');
+    a.title = (n.original ? `original: ${n.original}\n` : '') + (n.link ? 'clique: abrir' + NO_BRAVE : '');
     if (n.link) linkBrave(a, { link: n.link, fonte: n.fonte });
     else if (pais && PAIS_COD[pais]) a.onclick = () => abrirDetalhe(PAIS_COD[pais]);
     return a;
@@ -2212,7 +2222,7 @@ function mostrarPlantao(pl, comIr) {
   if (pl.original) plBox.append(el('span', 'pl-orig', pl.original));
   plBox.append(el('div', 'pl-fontes', pl.fontes.join(' · ')));
   const mais = el('div', 'pl-mais');
-  if (pl.link) mais.append(linkBrave(el('a', '', '↗ Abrir no Brave'), fonte));
+  if (pl.link) mais.append(linkBrave(el('a', '', '↗ Abrir' + NO_BRAVE), fonte));
   if (p) { const v = el('a', '', `Todas de ${nomePais(pais)} ›`); v.onclick = () => abrirDetalhe(p); mais.append(v); }
   plBox.append(mais);
   posAviso();
@@ -2327,7 +2337,7 @@ function montarAo() {
   pilula.onclick = () => { corpo.scrollTo({ top: 0, behavior: 'smooth' }); pilula.hidden = true; };
   corpo.onscroll = () => { if (corpo.scrollTop < 30) pilula.hidden = true; };
   corpo.append(pilula, el('ol', 'ao-lista'));
-  aoEl.append(cab, abas, busca, estado, corpo, el('footer', '', 'clique numa manchete para abrir no Brave · no código do país, vai para ele · A abre/fecha'));
+  aoEl.append(cab, abas, busca, estado, corpo, el('footer', '', 'clique numa manchete para abrir' + NO_BRAVE + ' · no código do país, vai para ele · A abre/fecha'));
   listaAo(true);
 }
 // (re)desenha a lista; as que chegaram agora piscam, as que chegaram desde a sua última visita ficam marcadas em vermelho
@@ -2443,8 +2453,8 @@ async function montarRes() {
     corpo.append(ul);
   }
   // rodapé: Telegram (horário e "mandar agora")
-  rod.append(vig.telegramPronto && vig.resumo.telegram ? `chega no Telegram todo dia às ${vig.resumo.hora} (muda em ★ Vigiados)` : 'Telegram do resumo desligado (liga em ★ Vigiados)');
-  if (vig.telegramPronto) {
+  rod.append(WEB ? 'versão web · o resumo no Telegram é só no Vigia do PC' : vig.telegramPronto && vig.resumo.telegram ? `chega no Telegram todo dia às ${vig.resumo.hora} (muda em ★ Vigiados)` : 'Telegram do resumo desligado (liga em ★ Vigiados)');
+  if (!WEB && vig.telegramPronto) {
     const b = el('button', 'vbtn', 'Mandar agora no Telegram'); b.type = 'button';
     b.onclick = async () => {
       b.disabled = true; b.textContent = 'mandando…';
@@ -2526,7 +2536,7 @@ function mostrarFora(desde) {
   for (const n of r.top) {
     const li = el('li', n.pl ? 'pl' : ''), p = PAIS_COD[n.cod];
     li.append(el('b', '', n.pl ? 'PLANTÃO' + (n.cod ? ' ' + n.cod : '') : `[${n.cod || '··'}]`), el('span', '', n.titulo));
-    li.title = n.link ? 'clique: abrir no Brave' : p ? 'clique: ver ' + p.nome : '';
+    li.title = n.link ? 'clique: abrir' + NO_BRAVE : p ? 'clique: ver ' + p.nome : '';
     li.onclick = () => { if (n.link) abrirNoBrave(n); else if (p) abrirDetalhe(p); };
     ol.append(li);
   }
@@ -2596,10 +2606,10 @@ async function boot() {
   const linha = async (html, ms = 170) => { txt.innerHTML += html + '\n'; await espera(ms); };
   await linha('<b>VIGIA GLOBAL</b> // radar de notícias do mundo', 260);
   const ok = await fetch(API + '/api/saude').then(r => r.ok).catch(() => false);
-  await linha('&gt; motor local ...................... ' + (ok ? 'OK' : 'SEM RESPOSTA'));
+  await linha((WEB ? '&gt; servidor web ..................... ' : '&gt; motor local ...................... ') + (ok ? 'OK' : 'SEM RESPOSTA'));
   await linha('&gt; Google Notícias · português ...... ' + (ok ? 'CONECTADO' : '?'));
   await linha('&gt; mapa Natural Earth · 175 países .. OK');
-  await linha('&gt; termômetro mundial · vigiados ..... ' + (ok ? 'ATIVOS' : '?'));
+  await linha((WEB ? '&gt; termômetro mundial ................ ' : '&gt; termômetro mundial · vigiados ..... ') + (ok ? 'ATIVOS' : '?'));
   await linha('&gt; plantão · 8 fontes rápidas ........ ' + (ok ? 'NO AR' : '?'));
   await linha('&gt; filtro ........................... ' + (filtro.size ? ativas().map(c => c.curto).join(' + ') : 'TUDO'));
   await linha('<b>&gt; acesso concedido_</b>', 520);

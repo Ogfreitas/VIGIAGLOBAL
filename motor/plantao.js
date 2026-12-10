@@ -5,6 +5,7 @@
 // faixa vermelha na janela, notificação do Windows e Telegram.
 const fs = require('fs');
 const path = require('path');
+const DADOS_DIR = require('./dados');            // a pasta dados/ (na versão web, uma pasta temporária)
 const { UA, limpar, tag, guardarLinks, buscaUrl } = require('./noticias');
 const { paisesNoTexto, semAcento, ehFora } = require('./paises-texto');
 const { traduzir } = require('./traduzir');
@@ -12,7 +13,7 @@ const { paisDaFonte, paisDoNome } = require('./fontes-pais');
 const avisos = require('./avisos');
 const sentinela = require('./sentinela');
 
-const ARQ = path.join(__dirname, '..', 'dados', 'plantao.json');
+const ARQ = path.join(DADOS_DIR, 'plantao.json');
 const FONTES = [
   { id: 'reddit', nome: 'Reddit r/worldnews', url: 'https://www.reddit.com/r/worldnews/new/.rss?limit=50', en: true, rede: true, min: 3 },
   { id: 'reddit-sobe', nome: 'Reddit (subindo)', url: 'https://www.reddit.com/r/worldnews/rising/.rss?limit=25', en: true, rede: true, sobe: true, min: 4 },
@@ -268,8 +269,20 @@ function iniciar() {
   setInterval(vai, 30e3);
 }
 
+// VERSÃO WEB (Netlify): ali não tem motor ligado o tempo todo, só uma função que acorda a cada pedido.
+// As fontes que ainda não foram lidas nessa função leem já, sem esperar o escalonamento de segundos do iniciar().
+// O que já foi lido segue as mesmas esperas de 2 a 4 min.
+// Traduz algumas manchetes em inglês que estiverem pendentes, sem segurar a resposta.
+let rodadaWeb = null;
+function atualizarWeb() {
+  if (rodadaWeb) return rodadaWeb;
+  for (const f of FONTES) if (!f.ultima && !f.falhas) f.prox = 0;
+  rodadaWeb = rodada().catch(() => { }).finally(() => { rodadaWeb = null; traduzirPendentes(6).catch(() => { }); });
+  return rodadaWeb;
+}
+
 // para o resumo do dia: as manchetes guardadas (24 h) e os plantões
 const recentes = () => itens.filter(n => !n.fora);
 const plantoesSalvos = () => salvo.plantoes;
 
-module.exports = { iniciar, dados, lista, urgencia, raizes, recentes, plantoesSalvos };
+module.exports = { iniciar, atualizarWeb, dados, lista, urgencia, raizes, recentes, plantoesSalvos };

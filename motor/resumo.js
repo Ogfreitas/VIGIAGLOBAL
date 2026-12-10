@@ -4,6 +4,7 @@
 // De manhã, no horário escolhido, vai para o Telegram.
 const fs = require('fs');
 const path = require('path');
+const DADOS_DIR = require('./dados');            // a pasta dados/ (na versão web, uma pasta temporária)
 const { UA, limpar, tag, guardarLinks } = require('./noticias');
 const { paisesNoTexto, semAcento, ehFora } = require('./paises-texto');
 const plantao = require('./plantao');
@@ -16,7 +17,7 @@ const FEEDS = {
   mundo: 'https://news.google.com/rss/headlines/section/topic/WORLD?hl=pt-BR&gl=BR&ceid=BR:pt-419',
   brasil: 'https://news.google.com/rss?hl=pt-BR&gl=BR&ceid=BR:pt-419',
 };
-const ARQ = path.join(__dirname, '..', 'dados', 'resumo.json');
+const ARQ = path.join(DADOS_DIR, 'resumo.json');
 let estado = { enviadoEm: '' };
 try { estado = { ...estado, ...JSON.parse(fs.readFileSync(ARQ, 'utf8')) }; } catch { }
 let atual = null, montando = null;

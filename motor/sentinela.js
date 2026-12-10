@@ -4,12 +4,13 @@
 // Na primeira vez que um vigiado entra, o que já existe só é anotado (sem avisar), para não chover notificação velha.
 const fs = require('fs');
 const path = require('path');
+const DADOS_DIR = require('./dados');            // a pasta dados/ (na versão web, uma pasta temporária)
 const { lerFeed, buscaUrl, naFila, termoDo, PAISES } = require('./noticias');
 const { paisesNoTexto, semAcento } = require('./paises-texto');
 const calor = require('./calor');
 const avisos = require('./avisos');
 
-const DADOS = path.join(__dirname, '..', 'dados');
+const DADOS = DADOS_DIR;
 const ARQ = { cfg: path.join(DADOS, 'vigiados.json'), vistos: path.join(DADOS, 'vistos.json'), achados: path.join(DADOS, 'achados.json') };
 const PADRAO = { paises: [], termos: [], avisos: { windows: true, telegram: false }, intervalo: 15, plantao: { avisar: true, sensibilidade: 'normal' }, resumo: { telegram: true, hora: '07:30' } };
 const SENSIBILIDADES = ['alta', 'normal', 'baixa'];

@@ -63,22 +63,37 @@ Não há nada para instalar com `npm`: o projeto não tem dependências.
 - Para ligar junto com o Windows: crie um atalho para `node.exe abrir.js --sem-janela` na pasta *Inicializar* (`shell:startup`).
 - Depois de mudar o código do motor: `node ferramentas/reiniciar-motor.js`.
 
-## Levar para outro computador (um .exe só)
+## Levar para outro computador (pasta portátil, sem instalar)
 
 ```bash
-node ferramentas/gerar-exe.js
+node ferramentas/gerar-pacote.js
 ```
 
-Isso monta o `dist/VigiaGlobal.exe` (~39 MB), que leva **tudo dentro, até o Node**. No outro PC com Windows 10/11, é só abrir o `.exe`:
-- na primeira vez ele se instala em `%LOCALAPPDATA%\VigiaGlobal`;
-- cria os atalhos na Área de Trabalho e no Menu Iniciar;
-- pergunta se o motor deve ligar junto com o Windows;
-- abre o Vigia.
+Isso monta o `dist/VigiaGlobal.zip` (~39 MB), que leva **tudo dentro, até o Node**. No outro PC com Windows 10/11:
+1. Clique com o botão direito no zip e escolha **Extrair tudo**.
+2. Abra o **`Vigia Global.exe`** da pasta.
 
-Para atualizar, basta abrir um `.exe` mais novo: os vigiados e a configuração daquele PC continuam. Para tirar, use "Desinstalar Vigia Global" no Menu Iniciar.
+O `LEIA-ME.txt` da pasta explica como criar um atalho, ligar junto com o Windows, atualizar e tirar. Para tirar, basta apagar a pasta.
 
-- O `.exe` vai **sem** o token do Telegram. Para ter os avisos no outro PC, copie o `dados\config.json` para `%LOCALAPPDATA%\VigiaGlobal\app\dados\` de lá.
-- Como o `.exe` não é assinado, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
+- O pacote vai **sem** o token do Telegram. Para ter os avisos no outro PC, copie o `dados\config.json` para a pasta `app\dados\` de lá.
+- O `Vigia Global.exe` é só um lançador: abre o `app\node.exe` (o Node.js oficial, assinado pela OpenJS Foundation) com o `app\abrir.js`. Não instala, não copia nada e não mexe no Windows.
+  - Antes era um `.exe` que se instalava sozinho, e o Kaspersky o acusou como vírus. Era alarme falso, mas o pacote foi refeito para não parecer um.
+- Como o lançador não é assinado, o Windows pode mostrar "O Windows protegeu o computador". Clique em **Mais informações → Executar assim mesmo**.
+
+## Versão web (Netlify)
+
+**https://vigia-global-3abeedf6.netlify.app**: o Vigia abre em qualquer navegador, sem instalar nada.
+- **Tem:** globo, notícias por país e estado, termômetro, AO VIVO, plantão, resumo do dia, TV ao vivo e cor da interface.
+- **Só lê.** Os vigiados e os avisos (Windows e Telegram) continuam só no Vigia do PC, porque precisam do motor ligado e do token, que nunca sobe para a web.
+- Os links abrem numa aba nova. O site fica fora dos buscadores.
+
+Para publicar de novo depois de mudar algo:
+
+```bash
+npx netlify-cli deploy --prod
+```
+
+O `netlify.toml` monta a pasta `dist/web` com `ferramentas/gerar-web.js`, e as notícias vêm da função `netlify/functions/api.js`, que usa o mesmo motor do PC.
 
 ## Privacidade e segurança
 

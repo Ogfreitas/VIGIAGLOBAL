@@ -37,6 +37,6 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
   const enxuto = ['--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-default-apps',
     '--disable-features=Translate,MediaRouter,OptimizationHints,AutofillServerCommunication,msEdgeShopping,msEdgeSidebarV2'];
   if (edge) spawn(edge, [`--app=${URL_APP}`, '--start-maximized', `--user-data-dir=${perfil}`, ...gpu, ...enxuto, '--no-first-run', '--no-default-browser-check'], { detached: true, stdio: 'ignore' }).unref();
-  else spawn('cmd', ['/c', 'start', '', URL_APP], { detached: true, stdio: 'ignore', windowsHide: true }).unref();
+  else spawn('explorer.exe', [URL_APP], { detached: true, stdio: 'ignore' }).unref();      // sem Edge: o navegador padrão
   setTimeout(() => process.exit(0), 300);
 })();

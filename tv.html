@@ -238,12 +238,15 @@ async function tocar(id, deNovo) {
   try { const r = await fetch(`/api/tv/aovivo?c=${encodeURIComponent(id)}${deNovo ? '&denovo=1' : ''}`); d = await r.json(); } catch { }
   if (minha !== seq) return;                       // já trocou de canal
   if (!d) return mostrarRecado('O motor do Vigia não respondeu', 'Abra o Vigia pelo atalho e tente de novo.', [botao('⟳ Tentar de novo', () => tocar(id))], true);
-  c.aoVivo = !!d.aoVivo; pintarLista(); pintarInfo(c, d);
+  // o YouTube barrou o servidor ("confirme que você não é um bot", comum na versão web, que roda na Netlify) e não disse
+  // qual vídeo está no ar: o player toca direto "o ao vivo do canal" (embed/live_stream), no navegador de quem assiste
+  const barrado = !d.aoVivo && !d.erro && /bot/i.test(d.motivo || '');
+  c.aoVivo = d.aoVivo ? true : barrado ? null : false; pintarLista(); pintarInfo(c, barrado ? { ...d, aoVivo: true, titulo: c.nome + ' · ao vivo' } : d);
   const x = paises.find(y => y.p === c.p), outros = x.canais.filter(o => o.id !== id && o.aoVivo !== false);
   const alternativas = outros.map(o => botao('▶ ' + o.nome, () => tocar(o.id)));
   if (d.erro) return mostrarRecado('Não consegui falar com o YouTube', d.motivo, [botao('⟳ Tentar de novo', () => tocar(id, true)), ...alternativas], true);
-  if (!d.aoVivo) return mostrarRecado(`${c.nome} está fora do ar agora`, outros.length ? 'Outras emissoras do país:' : 'Escolha outro país na lista ao lado.', alternativas, true);
-  video = d.videoId; ytBtn.hidden = false;
+  if (!d.aoVivo && !barrado) return mostrarRecado(`${c.nome} está fora do ar agora`, outros.length ? 'Outras emissoras do país:' : 'Escolha outro país na lista ao lado.', alternativas, true);
+  video = barrado ? null : d.videoId; ytBtn.hidden = false;
   if (d.embed === false) return mostrarRecado(`${c.nome} não deixa assistir fora do YouTube`, 'A transmissão está no ar, mas só abre no próprio YouTube.', [botao('↗ Abrir no YouTube', abrirNoYouTube), ...alternativas], true);
   // o navegador só deixa começar com som depois de um clique nesta janela; antes disso começa mudo e mostra o botão de som
   const comSom = querSom && !!(navigator.userActivation && navigator.userActivation.hasBeenActive);
@@ -251,7 +254,8 @@ async function tocar(id, deNovo) {
   fr = el('iframe');
   fr.allow = 'autoplay; encrypted-media; picture-in-picture; fullscreen'; fr.allowFullscreen = true;
   fr.referrerPolicy = 'strict-origin-when-cross-origin'; fr.title = `${c.nome} ao vivo`;
-  fr.src = `${PLAYER}/embed/${encodeURIComponent(video)}?autoplay=1&mute=${mudo ? 1 : 0}&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  const opc = `autoplay=1&mute=${mudo ? 1 : 0}&playsinline=1&rel=0&enablejsapi=1&origin=${encodeURIComponent(location.origin)}`;
+  fr.src = barrado ? `${PLAYER}/embed/live_stream?channel=${encodeURIComponent(id)}&${opc}` : `${PLAYER}/embed/${encodeURIComponent(video)}?${opc}`;
   fr.onload = () => { escutar(); setTimeout(escutar, 1500); };
   $('tela').append(fr); recado.hidden = true; somBtn.hidden = !mudo;
 }
@@ -263,8 +267,14 @@ addEventListener('message', ev => {
   let d; try { d = typeof ev.data === 'string' ? JSON.parse(ev.data) : ev.data; } catch { return; }
   if (!d || !atual) return;
   if (d.event === 'onError') {
-    const c = atual; tirarPlayer(); ytBtn.hidden = !video;
-    mostrarRecado(`A transmissão da ${c.nome} não abriu aqui`, `O YouTube recusou (código ${d.info}). Dá para assistir no próprio YouTube.`, [botao('↗ Abrir no YouTube', abrirNoYouTube), botao('⟳ Tentar de novo', () => tocar(c.id, true))], true);
+    const c = atual; tirarPlayer(); ytBtn.hidden = false;
+    // 101/150/152: o canal só libera o player no YouTube e em alguns sites (na versão web, a CNN americana recusa o endereço
+    // da Netlify, mas toca no Vigia do PC). Aí oferece as outras emissoras do país em vez de "tentar de novo".
+    const fechado = [101, 150, 152].includes(+d.info);
+    const x = paises.find(y => y.p === c.p), outros = x ? x.canais.filter(o => o.id !== c.id && o.aoVivo !== false) : [];
+    if (fechado) mostrarRecado(`A ${c.nome} não deixa assistir aqui`, `O canal só libera a transmissão no próprio YouTube${WEB ? ' (no Vigia do PC ela costuma abrir)' : ''}.${outros.length ? ' Ou escolha outra emissora:' : ''}`,
+      [botao('↗ Abrir no YouTube', abrirNoYouTube), ...outros.map(o => botao('▶ ' + o.nome, () => tocar(o.id)))], true);
+    else mostrarRecado(`A transmissão da ${c.nome} não abriu aqui`, `O YouTube recusou (código ${d.info}). Dá para assistir no próprio YouTube.`, [botao('↗ Abrir no YouTube', abrirNoYouTube), botao('⟳ Tentar de novo', () => tocar(c.id, true))], true);
   } else if (d.event === 'infoDelivery' && d.info) {
     if ('muted' in d.info) { mudo = !!d.info.muted; somBtn.hidden = !mudo; }
     if (d.info.playerState === 0) {             // a transmissão terminou
@@ -279,15 +289,20 @@ function alternarSom() {
   somBtn.hidden = !mudo;
 }
 somBtn.onclick = alternarSom;
+// VERSÃO WEB (Netlify, fora do localhost): não há Brave nem motor no PC; abre numa aba nova
+const WEB = !['localhost', '127.0.0.1'].includes(location.hostname) || /[?&]web\b/.test(location.search);
 async function abrirNoYouTube() {
-  if (!video) return;
-  const link = 'https://www.youtube.com/watch?v=' + video;
+  if (!video && !atual) return;
+  // sem o id do vídeo (o YouTube barrou o servidor): a página "ao vivo" do próprio canal
+  const link = video ? 'https://www.youtube.com/watch?v=' + video : 'https://www.youtube.com/channel/' + atual.id + '/live';
+  if (WEB) { window.open(link, '_blank', 'noopener'); return; }
   let r = null;
   try { r = await fetch('/api/abrir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ link }) }); } catch { }
   if (r && r.ok) { const c = atual; tirarPlayer(); ytBtn.hidden = false; mostrarRecado(`${c.nome} abriu no Brave`, 'Aqui o player parou, para não tocar dois ao mesmo tempo.', [botao('▶ Voltar a assistir aqui', () => tocar(c.id))]); }
   else window.open(link, '_blank', 'noopener');
 }
 ytBtn.onclick = abrirNoYouTube;
+if (WEB) ytBtn.title = 'Abre este ao vivo no YouTube';
 
 // ---------- teclas: ↑ ↓ país, ← → emissora, M som, / busca ----------
 function visiveis() { return [...document.querySelectorAll('.pais')].map(d => paises.find(x => x.p === d.dataset.p)); }

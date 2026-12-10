@@ -10,6 +10,7 @@ const avisos = require('./motor/avisos');
 const plantao = require('./motor/plantao');
 const resumo = require('./motor/resumo');
 const tv = require('./motor/tv');
+const historias = require('./motor/historias');
 
 const PORT = +process.env.VIGIA_PORTA || 8788, ROOT = __dirname;      // (VIGIA_PORTA: só para testar sem esbarrar no motor ligado)
 const TYPES = {
@@ -58,6 +59,11 @@ http.createServer(async (req, res) => {
     if (rel === '/api/saude') return json(res, 200, { ok: true, app: 'vigia-global', assuntos: Object.keys(CATEGORIAS), brave: !!caminhoBrave() });
     // Termômetro: manchetes das últimas 24 h por país e assunto
     if (rel === '/api/calor') return json(res, 200, calor.dados());
+    // Robô analista: as histórias (manchetes juntadas, sem IA). ?p=BR = só as que citam o país
+    if (rel === '/api/analista/historias') {
+      const p = String(url.searchParams.get('p') || '').toUpperCase();
+      return json(res, 200, /^[A-Z]{2}$/.test(p) ? { historias: await historias.doPais(p, 30) } : await historias.obter());
+    }
     if (rel === '/api/quadros') return json(res, 200, quadros());
     // Plantão: faixa "ao vivo", plantões e estado das fontes rápidas. ?p=BR = o que chegou desse país
     // AO VIVO: tudo o que as fontes rápidas trouxeram nas últimas 12 h

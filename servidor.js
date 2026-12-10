@@ -19,7 +19,7 @@ const TYPES = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json; charset=utf-8',
   '.png': 'image/png', '.ico': 'image/x-icon', '.svg': 'image/svg+xml',
 };
-const PUBLICOS = new Set(['/vigia-global.html', '/tv.html', '/cidades.js', '/icone.svg', '/icone.png', '/icone.ico']);
+const PUBLICOS = new Set(['/vigia-global.html', '/tv.html', '/cidades.js', '/orbita.js', '/icone.svg', '/icone.png', '/icone.ico']);
 function json(res, code, obj) { res.writeHead(code, { 'Content-Type': TYPES['.json'], 'Cache-Control': 'no-store' }); res.end(JSON.stringify(obj)); }
 // só a própria janela do Vigia pode pedir para abrir links (nenhum site de fora)
 const ORIGENS = new Set([`http://localhost:${PORT}`, `http://127.0.0.1:${PORT}`]);

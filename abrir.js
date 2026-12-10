@@ -33,8 +33,9 @@ const esperar = ms => new Promise(r => setTimeout(r, ms));
   // 50% ocupada (e é a Intel que desenha a tela do Windows). Para usar a Intel: em dados/config.json, "gpuDedicada": false
   let cfg = {}; try { cfg = JSON.parse(fs.readFileSync(path.join(PASTA, 'dados', 'config.json'), 'utf8')); } catch { }
   const gpu = cfg.gpuDedicada === false ? [] : ['--force_high_performance_gpu'];
-  // Edge enxuto: sem extensões, sincronização, tradutor e serviços de fundo (menos memória)
-  const enxuto = ['--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-default-apps',
+  // Edge enxuto: sem extensões, sincronização, tradutor e serviços de fundo (menos memória).
+  // --autoplay-policy: a janela é do próprio dono, e o ÓRBITA (robô analista) pode falar sem esperar um clique
+  const enxuto = ['--autoplay-policy=no-user-gesture-required', '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--disable-default-apps',
     '--disable-features=Translate,MediaRouter,OptimizationHints,AutofillServerCommunication,msEdgeShopping,msEdgeSidebarV2'];
   if (edge) spawn(edge, [`--app=${URL_APP}`, '--start-maximized', `--user-data-dir=${perfil}`, ...gpu, ...enxuto, '--no-first-run', '--no-default-browser-check'], { detached: true, stdio: 'ignore' }).unref();
   else spawn('explorer.exe', [URL_APP], { detached: true, stdio: 'ignore' }).unref();      // sem Edge: o navegador padrão

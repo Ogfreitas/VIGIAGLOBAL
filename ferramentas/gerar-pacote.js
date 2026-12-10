@@ -26,7 +26,7 @@ fs.rmSync(PASTA, { recursive: true, force: true });
 fs.rmSync(path.join(DIST, 'VigiaGlobal.exe'), { force: true });      // o .exe de um arquivo só (o que o Kaspersky pegou)
 fs.mkdirSync(APP, { recursive: true });
 const copiar = rel => { const para = path.join(APP, rel); fs.mkdirSync(path.dirname(para), { recursive: true }); fs.copyFileSync(path.join(RAIZ, rel), para); };
-['servidor.js', 'abrir.js', 'vigia-global.html', 'tv.html', 'cidades.js', 'icone.ico', 'icone.png', 'icone.svg'].forEach(copiar);
+['servidor.js', 'abrir.js', 'vigia-global.html', 'tv.html', 'cidades.js', 'orbita.js', 'icone.ico', 'icone.png', 'icone.svg'].forEach(copiar);
 for (const f of fs.readdirSync(path.join(RAIZ, 'motor'))) if (/\.(js|json)$/.test(f)) copiar('motor/' + f);
 for (const f of fs.readdirSync(path.join(RAIZ, 'estados'))) if (/^[A-Z]{2}\.json$/.test(f)) copiar('estados/' + f);
 fs.copyFileSync(process.execPath, path.join(APP, 'node.exe'));

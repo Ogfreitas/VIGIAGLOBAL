@@ -391,6 +391,49 @@ body{color:var(--txt);font:15px/1.5 var(--font)}
 #alertas li.vig b{color:#FDE047}
 #alertas li.vig{color:#E7DFA8}
 
+
+/* ÓRBITA, o robô analista (orbita.js; docs/ROBO_ANALISTA.md). Sem animação contínua: a onda é desenhada pelo laço do globo, só enquanto ele fala */
+.orbita{position:absolute;z-index:4;right:30px;bottom:380px;width:min(340px,26%);padding:10px 12px 9px;border-radius:12px;border:1px solid rgba(74,222,128,.28);background:rgba(2,12,7,.82);pointer-events:auto;transition:opacity .3s}
+.orbita[hidden]{display:none}
+.globo-hero.aberto .orbita{opacity:0;pointer-events:none}
+.orbita.serio{border-color:rgba(203,213,225,.3)}
+.orb-cab{display:flex;align-items:center;gap:8px}
+.orb-cab canvas{image-rendering:pixelated;flex:none}
+.orb-tt{flex:1;min-width:0}
+.orb-tt b{display:block;font:800 12px/1 Consolas,monospace;letter-spacing:.18em;color:#BBF7D0}
+.orb-tt small{display:block;margin-top:3px;font:10.5px/1.2 Consolas,monospace;color:#4F7A62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.orb-cab button{flex:none;width:26px;height:24px;border-radius:7px;border:1px solid rgba(74,222,128,.22);background:rgba(3,14,8,.7);color:#86EFAC;font-size:12px;line-height:1;cursor:pointer;padding:0}
+.orb-cab button:hover{border-color:rgba(134,239,172,.6)}
+.orb-leg{margin:8px 0 6px;min-height:3.9em;max-height:7.8em;overflow:hidden;font:13px/1.3 var(--font);color:#E7F6EC}
+.orb-leg .leitura{font-style:italic;color:#A7C4B3}
+.orb-leg .memoria{color:#A7C4B3}
+.orb-rot{display:inline-block;margin-right:6px;font:700 9.5px/1 Consolas,monospace;letter-spacing:.12em;padding:2px 4px;border-radius:4px;vertical-align:1px;color:#BBF7D0;border:1px solid rgba(74,222,128,.35)}
+.orb-rot:empty{display:none}
+.orb-rot.leitura,.orb-rot.memoria{color:#94A3B8;border-color:rgba(148,163,184,.35)}
+.orb-pe{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.orb-base{padding:2px 6px;border-radius:6px;border:1px solid rgba(74,222,128,.22);background:transparent;color:#86EFAC;font:10.5px/1.2 Consolas,monospace;cursor:pointer}
+.orb-ia{font:10px/1.2 Consolas,monospace;color:#4A6657}
+.orb-ia.grande{font-size:11px;margin:10px 0 2px}
+.orb-lista{margin:6px 0 0;padding:0 0 0 16px;max-height:160px;overflow-y:auto;font:11.5px/1.35 var(--font);color:#CDDFD5}
+.orb-lista[hidden]{display:none}
+.orb-lista small{color:#688776}
+.orb-pais{margin:12px 0 4px;padding:10px 11px;border-radius:10px;border:1px solid rgba(74,222,128,.25);background:rgba(6,24,14,.55)}
+.orb-pais.serio{border-color:rgba(203,213,225,.28);background:rgba(15,20,24,.5)}
+.orb-pais-cab{font:700 11px/1 Consolas,monospace;letter-spacing:.1em;color:#BBF7D0;margin-bottom:6px}
+.orb-pais-cab .orb-tom{color:#94A3B8;font-weight:400}
+.orb-partes p,.orb-fio p,.orb-pan>p{margin:4px 0;font:12.5px/1.4 var(--font);color:#D7E9DE;transition:color .2s}
+.orb-partes p b,.orb-fio p b{font:700 9.5px/1 Consolas,monospace;letter-spacing:.1em;color:#86EFAC}
+.orb-partes p.leitura,.orb-fio p.leitura,.orb-pan>p.memoria{font-style:italic;color:#A7C4B3}
+.orb-partes p.leitura b,.orb-fio p.leitura b{color:#94A3B8}
+.orb-partes p.agora{color:#FFFFFF}
+.orb-partes p.carregando{color:#688776;font-family:Consolas,monospace;font-size:12px}
+.orb-fio{margin:8px 0;padding:8px 10px;border-left:2px solid rgba(74,222,128,.4)}
+.orb-fio.serio{border-left-color:rgba(203,213,225,.4)}
+.orb-fio>b{display:block;font:700 12px/1.2 var(--font-d);color:#F0FDF4;margin-bottom:3px}
+.orb-hist{margin:4px 0;padding:0 0 0 16px;font:11.5px/1.4 var(--font);color:#A7C4B3}
+.detalhe.orb .vopc{display:flex;align-items:center;gap:8px;margin:6px 0;font:12px/1.2 var(--font);color:#CDDFD5}
+.detalhe.orb .vbtn{margin:6px 6px 0 0}
+@media(max-height:700px),(max-width:760px){.orbita{display:none}}
 </style>
 <script>
 // ---------- MOTOR DE COR (13/11/2026, pedido do dono) ----------
@@ -495,6 +538,13 @@ aplicarTema();
   <aside id="vigPainel" class="detalhe vig" hidden aria-label="Vigiados"></aside>
   <aside id="aoPainel" class="detalhe ao" hidden aria-label="Ao vivo"></aside>
   <aside id="resPainel" class="detalhe res" hidden aria-label="Resumo do dia"></aside>
+  <section class="orbita" id="orbita" hidden aria-live="polite" aria-label="ÓRBITA, o robô analista">
+    <div class="orb-cab"><canvas id="orbAvatar" width="27" height="21" aria-hidden="true"></canvas><div class="orb-tt"><b>ÓRBITA</b><small id="orbStatus">ouvindo o mundo…</small></div><canvas id="orbOnda" width="70" height="18" aria-hidden="true"></canvas><button type="button" id="orbSom">🔊</button><button type="button" id="orbPular" title="Pular este comentário">⏭</button><button type="button" id="orbAbrir" title="Abrir o painel do ÓRBITA (I)">☰</button></div>
+    <p class="orb-leg"><span class="orb-rot" id="orbRot"></span><span id="orbTxt">Eu comento o mundo a cada poucos minutos, quando você não estiver mexendo. Clique num país e eu falo dele.</span></p>
+    <div class="orb-pe"><button type="button" class="orb-base" id="orbBase">baseado em (0)</button><span class="orb-ia">Análise gerada por IA — pode errar</span></div>
+    <ol class="orb-lista" id="orbLista" hidden></ol>
+  </section>
+  <aside id="orbitaPainel" class="detalhe orb" hidden aria-label="ÓRBITA, o robô analista"></aside>
   <div id="aviso" class="aviso" role="status" aria-live="polite"></div>
   <div id="boot" class="boot" title="Clique para pular"><pre id="bootTxt"></pre><small>clique para pular</small></div>
 </main>
@@ -1194,7 +1244,8 @@ function desenharSatelite(t, gx, gy, r) {
   for (let n = 0; n < 90; n++) { const p = pos(n / 90 * TAU); if (!atras(p)) gh.fillRect(gx + p.x * r - 0.6, gy - p.y * r - 0.6, 1.2, 1.2); }
   const p = pos(a); if (atras(p)) return;
   const x = gx + p.x * r, y = gy - p.y * r;
-  brilho(gh, x, y, 16, '#22C55E', 0.35);
+  const fala = window.Orbita && Orbita.falando;          // o satélite é o ÓRBITA: brilha mais enquanto ele fala
+  brilho(gh, x, y, fala ? 24 : 16, '#22C55E', fala ? 0.6 : 0.35);
   colarSprite(sprite('sat', 0), x, y, 2 + (p.z > 0 ? 0.4 : 0));
 }
 function desenharMarcador(t) {
@@ -1398,11 +1449,13 @@ function abrirDetalhe(p) {
   carregarEstados(p.cod);
   montarPainel(p);
   entrarZoom(p);                       // e mergulha no país
+  if (window.Orbita) { Orbita.fecharPainel(); Orbita.pais(p); }      // o ÓRBITA fala do país
 }
 function fecharDetalhe() {
   if (!detalhe) return;
   const t = performance.now() / 1000;
   detalhe = null; if (!vigAberto && !aoAberto && !resAberto) hero.classList.remove('aberto'); painelEl.hidden = true;
+  if (window.Orbita) Orbita.saiuPais();
   if (foco) foco.ate = t;
   sairZoom();
   geo.estado = 'parado'; geo.prox = t + 2.5; interagiuEm = t;
@@ -1541,6 +1594,7 @@ function montarPainel(p) {
     });
   }
   painelEl.append(cab, corpo, el('footer', '', 'Google Notícias · em português · clique numa manchete para abrir' + NO_BRAVE));
+  if (window.Orbita) Orbita.reanexar(p);              // o painel foi refeito (estados, filtro): o comentário do ÓRBITA volta para o topo
 }
 addEventListener('keydown', ev => {      // Esc: do estado volta para o país; do país volta para o mundo
   if (ev.key !== 'Escape') return;
@@ -1843,7 +1897,7 @@ function montarAjuda() {
   };
   grupo('ASSUNTOS', [...CATS.map(c => [c.tecla, c.nome]), ['T', 'tudo (todos os assuntos)'], ['Shift + 1', 'só esse assunto (Shift + a tecla dele)']]);
   grupo('PAINÉIS E TELA', [['V', '★ Vigiados: países e palavras que o Vigia confere sozinho'], ['A', 'Ao vivo: tudo das fontes rápidas (12 h)'], ['D', '☀ Resumo do dia'], ['N', '▶ TV ao vivo: os canais de notícia de cada país (janela à parte; com um país aberto, já no canal dele)'],
-    ['C', 'termômetro: liga/desliga as cores de calor'], ['/', 'buscar país'], ['L', 'modo leve (menos quadros, sem chuva Matrix)'], ['K', 'cor da interface (motor de cor)'], ['?', 'esta ajuda'],
+    ['C', 'termômetro: liga/desliga as cores de calor'], ['/', 'buscar país'], ['L', 'modo leve (menos quadros, sem chuva Matrix)'], ['K', 'cor da interface (motor de cor)'], ['I', '🛰 ÓRBITA, o robô analista: comentários, panorama do mundo e ajustes da voz'], ['S', 'cala/solta a voz do ÓRBITA (a legenda continua)'], ['?', 'esta ajuda'],
     ['Esc', 'fecha o que está aberto · do estado volta ao país, do país ao mundo']]);
   grupo('MOUSE', [['arrastar', 'gira o globo'], ['clique', 'num país: as notícias dele e o mergulho nos estados'], ['clique', 'num estado (mergulhado): as notícias do estado'],
     ['rodinha', 'aproxima e afasta no mergulho'], ['[JP]', 'marca na borda: gira o globo até o país'], ['+', 'no relógio do topo: põe a hora de outra cidade']]);
@@ -1866,6 +1920,8 @@ addEventListener('keydown', ev => {
   else if (ev.code === 'KeyL') alternarLeve();
   else if (ev.code === 'KeyK') alternarCor();
   else if (ev.code === 'KeyC') alternarCalor();
+  else if (ev.code === 'KeyI') { if (window.Orbita) Orbita.alternarPainel(); }
+  else if (ev.code === 'KeyS') { if (window.Orbita) Orbita.alternarVoz(); }
   else if (ev.key === '/') { ev.preventDefault(); buscaEl.focus(); }
 });
 // busca: digite o país (com ou sem acento) e Enter; a lista sugere os 175 nomes
@@ -1990,6 +2046,7 @@ async function salvarVig(parcial) {
   } catch { aviso('Não consegui salvar: o motor está ligado?', 3500); return false; }
 }
 function abrirVig() {
+  if (window.Orbita) Orbita.fecharPainel();
   if (detalhe) fecharDetalhe();
   if (aoAberto) fecharAo();
   if (resAberto) fecharRes();
@@ -2201,6 +2258,7 @@ function chegouPlantao(pl, comSom) {
 }
 // o banner (um só por vez; com ele aberto, a faixa pausa). O título entra letra por letra em ~0,6 s; um clique mostra tudo.
 function mostrarPlantao(pl, comIr) {
+  if (window.Orbita) Orbita.calar();                 // o plantão é o momento grande: o ÓRBITA para de falar
   const pais = pl.paises[0], p = pais && PAIS_COD[pais], fonte = { link: pl.link, fonte: pl.fontes[0] };
   plBox.replaceChildren(); plBox.hidden = false; plTeletipo = null;
   const cab = el('div', 'pl-cab'), x = el('button', '', '×');
@@ -2296,6 +2354,7 @@ function pingarNovos(novos) {
   }
 }
 function abrirAo() {
+  if (window.Orbita) Orbita.fecharPainel();
   if (detalhe) fecharDetalhe();
   if (vigAberto) fecharVig();
   if (resAberto) fecharRes();
@@ -2392,6 +2451,7 @@ let resAberto = false;
 const DIAS_SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado'];
 const hojeTxt = () => new Date().toLocaleDateString('sv-SE');
 function abrirRes() {
+  if (window.Orbita) Orbita.fecharPainel();
   if (detalhe) fecharDetalhe();
   if (vigAberto) fecharVig();
   if (aoAberto) fecharAo();
@@ -2667,6 +2727,7 @@ function animacoesPequenas(t, dt) {
     if (n >= tt.txt.length) { plTeletipo = null; posAviso(); }
   }
   rodarEfeitos(t);
+  if (window.Orbita) Orbita.quadro(t);               // a onda de som do ÓRBITA (só enquanto ele fala)
   foraTick(t);
   if (t > proxGlitch && !calmo) { tituloEl.classList.add('glitch'); setTimeout(() => tituloEl.classList.remove('glitch'), 500); proxGlitch = t + 7; }
 }
@@ -2719,5 +2780,6 @@ requestAnimationFrame(frame);
 boot();
 
 </script>
+<script src="orbita.js"></script><!-- ÓRBITA, o robô analista (docs/ROBO_ANALISTA.md) -->
 </body>
 </html>
